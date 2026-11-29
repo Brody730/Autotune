@@ -3600,3 +3600,27 @@ select {
 .hv-lyric {
   margin: 0.1em 0;
 }
+
+/* Crear canción propia desde texto */
+.new-song-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.new-song-bar .filter {
+  flex: 1;
+  min-width: 180px;
+}
+.new-song-btn {
+  margin-top: 0;
+}
+.new-song-fields {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.new-song-fields .title-input {
+  flex: 1;
+  min-width: 160px;
+}

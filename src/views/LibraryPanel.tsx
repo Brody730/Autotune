@@ -11,6 +11,7 @@ import {
   useRecordings,
 } from '../lib/recordings';
 import { KeyRef, SessionRecord, store, useStore } from '../lib/store';
+import { NewSongEditor } from './NewSong';
 import { baseKeyOf, SheetView, SongDetail } from './SongDetail';
 
 type Tab = 'songs' | 'medleys' | 'recordings';
@@ -94,6 +95,7 @@ export function Panel({ title, onClose, children }: { title: string; onClose(): 
 function SongList({ notation, onOpen }: { notation: Notation; onOpen(k: string): void }) {
   const songsMap = useStore((d) => d.songs);
   const [q, setQ] = useState('');
+  const [creating, setCreating] = useState(false);
   const songs = useMemo(
     () =>
       Object.values(songsMap)
@@ -102,17 +104,39 @@ function SongList({ notation, onOpen }: { notation: Notation; onOpen(k: string):
         .sort((a, b) => (b.lastPlayed ?? b.updated) - (a.lastPlayed ?? a.updated)),
     [songsMap, q],
   );
-  if (!Object.keys(songsMap).length) {
+  const editor = creating ? (
+    <NewSongEditor
+      notation={notation}
+      onClose={() => setCreating(false)}
+      onCreated={(k) => {
+        setCreating(false);
+        onOpen(k);
+      }}
+    />
+  ) : null;
+  const createBtn = (
+    <button className="cta new-song-btn" onClick={() => setCreating(true)}>
+      ＋ Crear mi canción (desde texto)
+    </button>
+  );
+  if (!Object.values(songsMap).some((s) => !s.deleted)) {
     return (
       <div className="empty">
         <p>Aún no hay canciones.</p>
         <p>Cada canción que la app reconozca en el escenario se guarda aquí automáticamente, con el tono en que se cantó.</p>
+        <p>O crea la tuya pegando o subiendo la letra:</p>
+        {createBtn}
+        {editor}
       </div>
     );
   }
   return (
     <>
-      <input className="filter" placeholder="Filtrar canciones…" value={q} onChange={(e) => setQ(e.target.value)} />
+      {editor}
+      <div className="new-song-bar">
+        <input className="filter" placeholder="Filtrar canciones…" value={q} onChange={(e) => setQ(e.target.value)} />
+        {createBtn}
+      </div>
       <div className="list">
         {songs.map((s) => {
           const base = baseKeyOf(s);
