@@ -16,6 +16,7 @@ import {
   Health,
   INSTALLER_URL,
   Job,
+  MAC_INSTALL_COMMAND,
   localAccessBlocked,
   startFileJob,
   startJob,
@@ -158,7 +159,7 @@ function EngineStatus({ health }: { health: Health | null | undefined }) {
   if (health) {
     return (
       <div className="suggest">
-        <span className="ok">● Motor de pistas conectado</span> · {health.device === 'cuda' ? `GPU ${health.gpu ?? ''}` : 'procesador (sin GPU: más lento)'}
+        <span className="ok">● Motor de pistas conectado</span> · {health.device === 'cuda' ? `GPU ${health.gpu ?? ''}` : health.device === 'mps' ? 'GPU del chip Apple' : 'procesador (sin GPU: más lento)'}
       </div>
     );
   }
@@ -179,6 +180,10 @@ function EngineSetup() {
     };
   }, []);
   const windows = /Windows/i.test(navigator.userAgent);
+  // iPad también dice «Macintosh», pero tiene pantalla táctil
+  const mac = /Macintosh|Mac OS X/i.test(navigator.userAgent) && navigator.maxTouchPoints < 2;
+  const [copied, setCopied] = useState(false);
+  const macCmd = MAC_INSTALL_COMMAND();
 
   // Una página abierta en la propia PC (localhost) no necesita ese permiso
   const local = /^(localhost|127.0.0.1)$/.test(location.hostname);
@@ -232,8 +237,46 @@ function EngineSetup() {
             </p>
           </details>
         </>
+      ) : mac ? (
+        <>
+          <ol className="engine-steps">
+            <li>
+              Abre la app <b>Terminal</b> (⌘ + Espacio, escribe «Terminal» y pulsa Enter).
+            </li>
+            <li>
+              Copia este comando, pégalo en la Terminal y pulsa Enter:
+              <div className="mac-cmd">
+                <code>{macCmd}</code>
+                <button
+                  className="ctl"
+                  onClick={() =>
+                    void navigator.clipboard.writeText(macCmd).then(() => {
+                      setCopied(true);
+                      window.setTimeout(() => setCopied(false), 2000);
+                    })
+                  }
+                >
+                  {copied ? '✓ Copiado' : '📋 Copiar'}
+                </button>
+              </div>
+              Descarga unos 2 GB y tarda entre 10 y 20 minutos.
+            </li>
+            <li>
+              Al terminar se abre otra ventana de Terminal: es el motor. Déjala abierta y esta pantalla se conecta sola. La próxima vez ábrelo con <b>Motor de pistas</b> de tu escritorio.
+            </li>
+          </ol>
+          <p className="muted-text">
+            Requisitos: macOS 12 o más nuevo y unos 5 GB libres. Con chip Apple (M1, M2, M3, M4) usa su GPU; en Mac con Intel funciona, pero más lento. Usa <b>Chrome</b> para esta página: Safari puede bloquear la conexión con el motor.
+          </p>
+          <details>
+            <summary>Al abrir «Motor de pistas» el Mac dice que no puede abrirlo</summary>
+            <p className="muted-text">
+              Haz clic derecho sobre <b>Motor de pistas</b> en el escritorio → <b>Abrir</b> → <b>Abrir</b>. Solo hace falta la primera vez.
+            </p>
+          </details>
+        </>
       ) : (
-        <p className="muted-text">Por ahora el motor solo existe para computadoras con Windows.</p>
+        <p className="muted-text">El motor funciona en computadoras con Windows o Mac. Abre esta página desde tu computadora para instalarlo.</p>
       )}
       <p className="muted-text">Las pistas que ya guardaste en este dispositivo se pueden practicar sin el motor.</p>
       </div>

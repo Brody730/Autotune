@@ -15,4 +15,7 @@ for (const f of ['server.py', 'analyze.py', 'requirements.txt']) copyFileSync(jo
 // Los .bat necesitan saltos de línea de Windows aunque git los guarde con LF
 const bat = readFileSync(join(src, 'instalador-web.bat'), 'utf8').replace(/\r?\n/g, '\r\n');
 writeFileSync(join(out, 'instalar-motor-de-pistas.bat'), bat);
+// …y el de Mac, saltos de línea de Unix (bash falla con \r)
+const sh = readFileSync(join(src, 'instalador-mac.sh'), 'utf8').replace(/\r\n/g, '\n');
+writeFileSync(join(out, 'instalar-mac.sh'), sh);
 console.log('motor de pistas → public/motor');

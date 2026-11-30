@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 DATA.mkdir(exist_ok=True)
 os.environ.setdefault("TORCH_HOME", str(ROOT / "models"))
+# Mac con chip Apple: lo que la GPU (MPS) no soporte lo hace el procesador
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import imageio_ffmpeg
 import numpy as np
@@ -119,22 +121,33 @@ _device: str | None = None
 
 
 def device() -> str:
+    """cuda (NVIDIA) → mps (chip Apple M1/M2/…) → cpu."""
     global _device
     if _device is None:
         import torch
 
-        _device = "cuda" if torch.cuda.is_available() else "cpu"
+        if torch.cuda.is_available():
+            _device = "cuda"
+        elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+            _device = "mps"
+        else:
+            _device = "cpu"
     return _device
 
 
 def gpu_name() -> str | None:
     import torch
 
-    return torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    if device() == "cuda":
+        return torch.cuda.get_device_name(0)
+    if device() == "mps":
+        return "Apple Silicon"
+    return None
 
 
 def separate(wav: np.ndarray, model_name: str, on_progress) -> dict[str, np.ndarray]:
     """wav: (2, n) float32 a 44.1 kHz → {pista: (2, n)}."""
+    global _device
     import torch
     import demucs.apply as dapply
     from demucs.pretrained import get_model
@@ -170,10 +183,15 @@ def separate(wav: np.ndarray, model_name: str, on_progress) -> dict[str, np.ndar
 
         try:
             out = go(device())
-        except RuntimeError as e:  # sin memoria en la GPU → CPU
-            if device() == "cuda" and "out of memory" in str(e).lower():
+        except (RuntimeError, NotImplementedError) as e:
+            if device() == "cuda" and "out of memory" in str(e).lower():  # sin memoria en la GPU → CPU
                 torch.cuda.empty_cache()
                 on_progress(0.0, "La GPU se quedó sin memoria; sigo con el procesador (más lento)…")
+                out = go("cpu")
+            elif device() == "mps":  # el chip Apple no soporta algo del modelo → CPU desde ahora
+                print("  MPS falló, uso el procesador:", e)
+                _device = "cpu"
+                on_progress(0.0, "La GPU del Mac no pudo con este modelo; sigo con el procesador…")
                 out = go("cpu")
             else:
                 raise

@@ -3624,3 +3624,23 @@ select {
   flex: 1;
   min-width: 160px;
 }
+
+/* Comando de instalación del motor en Mac */
+.mac-cmd {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.mac-cmd code {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #000;
+  border: 1px solid var(--line-strong);
+  font: 13px/1.4 Consolas, 'Cascadia Mono', ui-monospace, monospace;
+  user-select: all;
+}
