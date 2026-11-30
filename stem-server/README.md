@@ -21,6 +21,16 @@ Las canciones ya separadas quedan guardadas en el navegador: se pueden practicar
 
 Si YouTube deja de descargar, abre `actualizar-youtube.bat`.
 
+### Mac
+
+En la Terminal:
+
+```
+curl -fsSL https://autotune-nu.vercel.app/motor/instalar-mac.sh | bash
+```
+
+Instala en `~/Library/Application Support/LiveStageAssistant/motor` y deja **Motor de pistas.command** en el escritorio. Con chip Apple (M1–M4) Demucs usa la GPU (MPS); lo que MPS no soporte pasa solo al procesador. En Mac con Intel usa PyTorch 2.2.2 (la última versión publicada para Intel) y el procesador. Para actualizar yt-dlp: `actualizar-youtube.command` en esa carpeta. Usar Chrome: Safari puede bloquear la conexión de una página https con `127.0.0.1`.
+
 ## Carpetas (no se suben a git)
 
 | Carpeta | Qué guarda |
@@ -41,7 +51,7 @@ Para desinstalar, borra esas carpetas.
 
 | Ruta | |
 |---|---|
-| `GET /health` | Estado y dispositivo (GPU/CPU) |
+| `GET /health` | Estado y dispositivo (`cuda`, `mps` o `cpu`) |
 | `POST /jobs` `{url, model: "4"\|"6"}` | Encola una canción |
 | `POST /jobs/file?model=4` | Igual, con un archivo de audio como cuerpo |
 | `GET /jobs/{id}` | Avance |

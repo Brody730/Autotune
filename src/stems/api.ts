@@ -10,6 +10,10 @@ export const ENGINE_URL = (import.meta.env.VITE_STEMS_URL as string | undefined)
 /** Dónde se descarga el instalador del motor (lo sirve la propia página). */
 export const INSTALLER_URL = `${import.meta.env.BASE_URL}motor/instalar-motor-de-pistas.bat`;
 
+/** Comando para pegar en la Terminal del Mac (descarga y ejecuta el instalador de la página). */
+export const MAC_INSTALL_COMMAND = () =>
+  `curl -fsSL ${new URL(`${import.meta.env.BASE_URL}motor/instalar-mac.sh`, location.origin).href} | bash`;
+
 const OFFLINE = 'Se perdió la conexión con el Motor de pistas. Ábrelo desde el acceso directo «Motor de pistas» de tu escritorio y vuelve a intentarlo.';
 
 /**
@@ -79,7 +83,7 @@ export interface Job {
 export interface Health {
   ok: boolean;
   version: string;
-  device: 'cuda' | 'cpu';
+  device: 'cuda' | 'mps' | 'cpu';
   gpu: string | null;
 }
 
