@@ -22,6 +22,7 @@ import {
   textSlides,
   uid,
 } from '../../projection/model';
+import { openOutput } from '../../projection/output';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
 import './projection.css';
@@ -33,35 +34,6 @@ import './projection.css';
  */
 
 const TYPE_ICON: Record<ProjItem['type'], string> = { song: '🎵', hymn: '📖', bible: '📜', text: '📢' };
-
-/** Abre la pantalla de salida; si hay otra pantalla (proyector), la manda allá. */
-async function openOutput(): Promise<string | null> {
-  const url = `${location.pathname}${location.search}#/salida`;
-  const w = window.open(url, 'lsa-salida', 'popup,width=1280,height=720');
-  if (!w) return 'El navegador bloqueó la ventana. Permite las ventanas emergentes para esta página y vuelve a intentarlo.';
-  try {
-    const wm = window as Window & { getScreenDetails?: () => Promise<{ screens: ScreenLike[]; currentScreen: ScreenLike }> };
-    if (wm.getScreenDetails) {
-      const d = await wm.getScreenDetails();
-      const other = d.screens.find((s) => s !== d.currentScreen && !s.isPrimary) ?? d.screens.find((s) => s !== d.currentScreen);
-      if (other) {
-        w.moveTo(other.availLeft, other.availTop);
-        w.resizeTo(other.availWidth, other.availHeight);
-      }
-    }
-  } catch {
-    /* sin permiso para ver las pantallas: se queda donde abrió */
-  }
-  w.focus();
-  return null;
-}
-interface ScreenLike {
-  availLeft: number;
-  availTop: number;
-  availWidth: number;
-  availHeight: number;
-  isPrimary?: boolean;
-}
 
 export default function ProjectionPanel() {
   const items = useProj((s) => s.items);
@@ -185,6 +157,7 @@ export default function ProjectionPanel() {
                       <small>
                         {it.slides.length} diapositiva{it.slides.length === 1 ? '' : 's'}
                         {it.subtitle ? ` · ${it.subtitle}` : ''}
+                        {it.timing ? ' · ⏱ sigue la pista' : ''}
                       </small>
                     </span>
                   </button>
@@ -599,7 +572,9 @@ function EditItem({ id, onClose }: { id: string; onClose(): void }) {
   if (!item) return null;
   const save = () => {
     const slides = editorToSlides(text, item.slides[0]?.section ?? item.title);
-    proj.updateItem(item.id, { title: title.trim() || item.title, slides });
+    // Si cambian las diapositivas, los tiempos de la pista ya no corresponden
+    const same = slides.length === item.slides.length && slides.every((s, i) => s.text === item.slides[i].text);
+    proj.updateItem(item.id, { title: title.trim() || item.title, slides, ...(same ? {} : { timing: undefined }) });
     onClose();
   };
   return (

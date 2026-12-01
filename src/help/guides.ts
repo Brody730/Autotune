@@ -123,7 +123,7 @@ export const GUIDES: Record<SectionId, Guide> = {
   },
 
   pistas: {
-    summary: 'Separa una canción en voz, batería, bajo y más; saca acordes y notas.',
+    summary: 'Separa una canción en voz, batería, bajo y más; saca acordes y notas; letra tipo karaoke.',
     what: 'Pega un enlace de YouTube o sube un audio: el Motor de pistas (un programa en tu compu) separa los instrumentos, detecta tempo, tono, acordes y las notas del bajo y la voz. Después mezclas, cambias tono o velocidad y descargas todo.',
     steps: [
       'Instala y abre el «Motor de pistas» en tu computadora (Windows o Mac): esta pantalla te guía con el instalador.',
@@ -131,8 +131,15 @@ export const GUIDES: Record<SectionId, Guide> = {
       'En el mezclador: volumen, M (silencio) y S (solo) por pista, tramo A–B para repetir y atajos como «Sin bajo» o «Karaoke».',
       'Cambia el tono (±6) o la velocidad (50–125 %) sin deformar el sonido; los acordes se transportan solos.',
       'Descarga el ZIP con la mezcla, cada pista en MP3, notas, cifrado y MIDI, o pulsa «🎮 Practicar con puntaje».',
+      'En «🎤 Letra y karaoke» trae la letra (LRCLIB con tiempos, o la del cifrado), pulsa «⏺ Marcar tiempos al ritmo», reproduce y presiona Enter justo cuando empieza cada renglón (↑ regresa uno).',
+      'Con «⏱ Seguir la pista en el proyector» la canción entra al orden de Proyección y, al reproducir, las diapositivas cambian solas en la pantalla del proyector.',
     ],
-    tips: ['Cada canción separada queda guardada en este dispositivo: después funciona sin el motor y sin internet.'],
+    tips: [
+      'Cada canción separada queda guardada en este dispositivo: después funciona sin el motor y sin internet.',
+      'En «✎ Editar letra», una línea [Coro] marca la sección; así las diapositivas se arman por sección.',
+      'Si toda la letra va un poco adelantada o atrasada, muévela con −¼ s / +¼ s; cada renglón también tiene ⟲ (poner el momento actual) y − / +.',
+      '«⤓ .lrc» descarga la letra con tiempos para otros programas; la Práctica y el cifrado también usan estos tiempos.',
+    ],
     problems: [
       { q: 'No se conecta al motor', a: 'Deja abierta la ventana del Motor de pistas. Si el navegador pregunta por «Acceso a la red local» (Chrome/Edge) o «localhost» (Brave), permítelo.' },
       { q: 'En el celular no aparece', a: 'La separación necesita la computadora; en el celular todavía no está disponible.' },

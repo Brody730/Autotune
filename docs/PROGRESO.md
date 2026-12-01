@@ -31,28 +31,32 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 1 | Reorganización por secciones, Inicio, «Cómo se usa», Ayuda, micrófono solo cuando hace falta | ✅ Hecha | PR #3 · en `main` |
 | 2 | 📜 Biblia: RV1909 incluida, importar OSIS/Zefania/OpenSong/USFX, citas, búsqueda, comparar | ✅ Hecha | PR #4 · en `main` · [`BIBLIA.md`](BIBLIA.md) |
 | 3 | 📽 Proyección tipo OpenLP: orden, diapositivas, pantalla del proyector, tema, PowerPoint/PDF/OpenLyrics | ✅ Hecha | PR #5 · en `main` |
-| 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ⏳ Siguiente | — |
-| 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ⏳ Pendiente | — |
+| 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | rama `claude/fase-4-letra-sincronizada` |
+| 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ⏳ Siguiente | — |
 | 6 | Spotify (opcional): importar playlists como lista de canciones | ⏳ Pendiente | — |
 | — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
 
-Las fases 1–3 se subieron a `main` el 2026-12-01 (Vercel publica `main` sola en
+Las fases 1–3 se subieron a `main` el 2026-12-01; la Fase 4 está lista en su rama (Vercel publica `main` sola en
 https://autotune-nu.vercel.app).
 
 ## Qué sigue (detalle de lo pendiente)
 
-### Fase 4 — Letra sincronizada en Pistas
-Hoy 🎚 Pistas (`src/views/stems/StemsPanel.tsx`) separa la canción con el motor local
-(`stem-server/`, Demucs) y busca letra sincronizada **por línea** en LRCLIB (`src/song/api.ts`,
-guardada como `lrc` en `src/stems/db.ts`). Falta:
-- **Editor «tocar al ritmo»**: reproducir la pista y pulsar Espacio al inicio de cada línea
-  (y opcionalmente cada palabra); ajustar arrastrando sobre la forma de onda.
-- **Marcas de sección** (Intro, Estrofa, Coro, Puente, Final) en la línea de tiempo.
-- **Diapositivas que avanzan solas** con la pista: al reproducir en Pistas, mandar la línea/sección
-  actual a la Proyección (`src/projection/store.ts` → `proj.goLive`).
-- Guardar los tiempos junto a la pista (IndexedDB `lsa-tracks`).
+### Fase 4 — Letra sincronizada en Pistas ✅ (hecha)
+Pestaña «🎤 Letra y karaoke» en cada pista (`src/views/stems/LyricsSync.tsx`, modelo en
+`src/stems/lyricSync.ts`):
+- La letra sale de LRCLIB, del cifrado o se pega a mano.
+- Se marcan los tiempos al ritmo con Enter.
+- El karaoke ilumina palabra por palabra.
+- Se exporta a `.lrc`.
+- «⏱ Seguir la pista en el proyector» cambia las diapositivas solas mientras suena.
 
-### Fase 5 — Exportar multitrack
+Los tiempos se guardan por renglón, en el tiempo original (`StoredTrack.sync`), y también como
+`lrc`. Lo que quedó para después:
+- Tiempos por **palabra** (hoy se aproximan) y alineación automática: Fase 5.
+- Ajustar arrastrando sobre la forma de onda.
+- Marcas de sección para las partes instrumentales (hoy la sección sale de la letra).
+
+### Fase 5 — Exportar multitrack (siguiente)
 El ZIP actual del motor (`stem-server/server.py` → `/tracks/{id}/download`) trae mezcla, MP3 por
 pista, `notas.txt`, `cifrado.txt` y `notas.mid`. Agregar:
 - WAV por pista, **click** (metrónomo del tempo detectado), letra en `.lrc` (por línea y por palabra)
@@ -96,7 +100,9 @@ src/
   views/projection/       → sección Proyección y ventana del proyector
   views/band/             → Banda y JAM, Servicios (BandPanel mode="services")
   views/practice/, practice/ → 🎮 Práctica
-  views/stems/, stems/    → 🎚 Pistas (cliente del motor local)
+  views/stems/, stems/    → 🎚 Pistas (cliente del motor local); letra y karaoke en
+                            stems/lyricSync.ts + views/stems/LyricsSync.tsx
+  projection/output.ts    → abrir la pantalla del proyector (se usa en Proyección y en Pistas)
 stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac
 scripts/build-bible-pack.mjs → convierte una Biblia XML al paquete .json de la app
 public/biblias/rv1909.json   → Reina-Valera 1909 (dominio público)
@@ -123,13 +129,19 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
   `navigator.mediaDevices.getUserMedia` por un `MediaStreamDestination` con un oscilador y pulsar Reintentar.
 - **Módulos sueltos** en el servidor de desarrollo: `await import('/src/bible/reference.ts')` desde la consola.
 - **Pantalla del proyector**: abrir `http://localhost:5174/#/salida` en otra pestaña y la Proyección en la primera.
+- **Pista de prueba sin motor**: generar audio con `OfflineAudioContext`, pasarlo a WAV y guardarlo con
+  `saveTrack()` de `src/stems/db.ts` (así se probó la Fase 4). Para «tocar al ritmo» usar clics y teclas
+  reales (el navegador no deja sonar el audio con clics simulados).
 - **Archivos generados (pptx, Biblia)** en Node: usar `vite.ssrLoadModule` (ver `scripts/build-bible-pack.mjs`).
 
 ## Cómo se trabaja con git
 
 - `main` se publica sola en Vercel. Cada fase se hizo en su rama (`claude/…`) con su PR y una vista
   previa de Vercel; las ramas van una encima de la otra (fase 1 → 2 → 3).
-- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3) en `Brody730/Autotune`.
+- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3) en `Brody730/Autotune` (las 3 ya en `main`).
+  La Fase 4 está en la rama `claude/fase-4-letra-sincronizada` (sale de `main`).
+- La carpeta principal `C:\Users\Jozet\Desktop\AutoTune` se actualizó con `git pull` + `npm install`
+  el 2026-12-01 (estaba en una versión vieja de `main`). Para traer lo nuevo: `git -C <carpeta> pull`.
 - Commits con la línea `Co-Authored-By: Claude …` al final.
 
 ## Cosas no verificadas todavía (probar con equipo real)
@@ -137,4 +149,5 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 - Micrófono real en el Escenario y la JAM con cuentas reales (Servicios, Banda).
 - Biblias reales en OSIS/Zefania/OpenSong de otras fuentes (solo archivos de prueba + RV1909).
 - Proyección con proyector/2.ª pantalla real; abrir el .pptx en PowerPoint y el .xml en OpenLP; el PDF.
+- Letra y karaoke con una canción real separada por el motor (se probó con una pista sintética).
 - Motor de pistas: instalación completa en una PC limpia.

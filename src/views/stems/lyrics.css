@@ -1,0 +1,217 @@
+/* ── 🎤 Letra y karaoke (Pistas) ─────────────────────────────────────── */
+.ly {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ly-karaoke {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse 60% 70% at 50% 0%, rgba(255, 176, 46, 0.1), transparent 70%),
+    var(--panel);
+  padding: 18px clamp(14px, 3vw, 28px);
+  text-align: center;
+  min-height: 200px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+.ly-karaoke.empty-k {
+  color: var(--muted);
+}
+.ly-karaoke p {
+  margin: 0;
+}
+.ly-k-sec {
+  font-family: var(--display);
+  font-size: 0.74rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--amber);
+  min-height: 1em;
+}
+.ly-k-prev {
+  color: var(--faint);
+  font-size: 1.05rem;
+}
+.ly-k-cur {
+  font-family: var(--display);
+  font-size: clamp(1.6rem, 4.2vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.ly-k-cur .dim {
+  color: var(--muted);
+}
+.ly-w {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ly-k-next {
+  color: #cfc9bb;
+  font-size: 1.15rem;
+}
+.ly-k-next.far {
+  color: var(--muted);
+  font-size: 1rem;
+}
+.ly-shift {
+  display: inline-flex;
+  gap: 4px;
+}
+.ly-tap {
+  border: 1px solid rgba(255, 176, 46, 0.5);
+  background: var(--amber-soft);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ly-tap .cta {
+  margin-top: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ly-tap p {
+  margin: 0;
+}
+.ly-proj p {
+  margin: 6px 0 0;
+}
+.ly-msg {
+  margin: 0;
+  color: var(--amber);
+  font-size: 0.9rem;
+}
+.ly-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 460px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px;
+}
+.ly-lines li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 6px;
+  border-radius: 8px;
+}
+.ly-lines li.now {
+  background: var(--amber-soft);
+}
+.ly-lines li.cursor {
+  outline: 2px solid var(--amber);
+  outline-offset: -2px;
+}
+.ly-lines li.bad .ly-time {
+  color: #ff8a8a;
+  border-color: rgba(255, 77, 77, 0.6);
+}
+.ly-sec {
+  grid-column: 1 / -1;
+  font-family: var(--display);
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--amber);
+  padding-top: 8px;
+}
+.ly-time {
+  font: 0.85rem/1 Consolas, 'Cascadia Mono', ui-monospace, monospace;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  border-radius: 6px;
+  padding: 5px 7px;
+  cursor: pointer;
+  min-width: 82px;
+}
+.ly-time:disabled {
+  color: var(--faint);
+  cursor: default;
+}
+.ly-text {
+  cursor: default;
+}
+.ly-row-btns {
+  display: flex;
+  gap: 2px;
+}
+.ly-row-btns button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.ly-row-btns button:hover:not(:disabled) {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+}
+.ly-row-btns button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.ly-dialog {
+  width: min(720px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  background: #0f0f15;
+  border: 1px solid var(--line-strong);
+  border-radius: 18px;
+  padding: 16px 18px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ly-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.ly-dialog-head h2 {
+  margin: 0;
+  font-family: var(--display);
+}
+.ly-dialog p {
+  margin: 0;
+}
+.ly-textarea {
+  font: 0.92rem/1.5 Consolas, 'Cascadia Mono', ui-monospace, monospace;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  padding: 10px 12px;
+  resize: vertical;
+}
+.ly-dialog-foot {
+  justify-content: flex-end;
+}
+.ly-dialog-foot .cta {
+  margin-top: 0;
+}
+@media (max-width: 600px) {
+  .ly-lines li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .ly-row-btns {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+}

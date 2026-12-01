@@ -685,3 +685,83 @@ flowchart LR
     OUT -- teclas → ← --> CTL
     ORD --> EXP[PowerPoint · PDF · OpenLyrics · .json]
 ```
+
+---
+
+## 2026-12-01 — Fase 4: 🎤 Letra sincronizada (karaoke) en Pistas + Proyección que sigue la pista
+
+### Qué se agregó
+- Pestaña **«🎤 Letra y karaoke»** en cada canción de 🎚 Pistas.
+- **De dónde sale la letra**:
+  - La que ya está guardada.
+  - **LRCLIB** (con tiempos por renglón).
+  - **El cifrado de la pista**, con sus secciones (Estrofa, Coro…) y sin tiempos.
+  - Pegada a mano en **«✎ Editar letra»**: `[Coro]` en una línea marca la sección y `[01:23.45] texto` lleva tiempo.
+- **«⏺ Marcar tiempos al ritmo»**:
+  - Se reproduce la pista y se pulsa **Enter** (o el botón grande) justo cuando empieza cada renglón; **↑** regresa uno.
+  - Para empezar desde otro renglón, se toca en la lista.
+  - Se adelanta 0.15 s cada marca para compensar la reacción.
+- **Corregir**:
+  - Por renglón: ⟲ (momento actual), − / + (0.1 s) y ✕ (quitar tiempo); clic en el tiempo reproduce desde ahí.
+  - Para toda la letra: −¼ s / +¼ s.
+  - Aviso en rojo si algún tiempo quedó antes que el de arriba.
+- **Karaoke**: el renglón que suena se ilumina **palabra por palabra** (de forma proporcional entre su inicio y el del siguiente). Se ve la sección, el renglón anterior y los dos que siguen; antes del primero hay cuenta regresiva.
+- **Guardado**:
+  - La letra con tiempos queda en el dispositivo (IndexedDB, con la pista).
+  - También se guarda como **LRC** en la pista, así la Práctica y «Regenerar cifrado» usan los nuevos tiempos.
+  - «⤓ .lrc» la descarga para otros programas.
+- **«⏱ Seguir la pista en el proyector»**:
+  - Agrega (o actualiza, sin duplicar) la canción en el orden de 📽 Proyección.
+  - Las diapositivas se arman por sección, según los renglones por diapositiva, y se cortan también en las pausas instrumentales de más de 5 s. Cada una guarda su segundo de inicio.
+  - Al reproducir en Pistas, la diapositiva cambia sola en la pantalla del proyector.
+  - Ahí mismo hay botones para abrir la pantalla del proyector y para ir a Proyección.
+- **Proyección**: el elemento muestra «⏱ sigue la pista». Si se editan sus diapositivas a mano, los tiempos se quitan para que no se desfasen.
+
+### Decisiones técnicas
+- Los tiempos se guardan en el **tiempo original** de la canción (como el análisis y LRCLIB). Así sirven aunque se cambie la velocidad de la pista: se convierten con `velocidad`.
+- **Solo tiempos por renglón** (la iluminación por palabra es una aproximación). La alineación automática palabra por palabra queda para la Fase 5 (motor de pistas).
+- `openOutput()` (abrir la pantalla del proyector) pasó a `src/projection/output.ts` para usarlo en Pistas y en Proyección.
+- `proj.upsertTrackItem` evita duplicar la canción en el orden cada vez que se activa «Seguir la pista».
+
+### Archivos
+- Nuevos: `src/stems/lyricSync.ts` (modelo, texto ⇄ renglones, LRC, diapositivas con tiempos), `src/views/stems/LyricsSync.tsx`, `src/views/stems/lyrics.css`, `src/projection/output.ts`.
+- Modificados:
+  - `src/stems/db.ts` (`sync` en la pista)
+  - `src/projection/model.ts` (`timing`, `trackId`)
+  - `src/projection/store.ts` (`upsertTrackItem`)
+  - `src/views/projection/ProjectionPanel.tsx`
+  - `src/views/stems/StemsPanel.tsx` (pestaña nueva)
+  - `src/help/guides.ts`
+
+### Verificado (navegador, pista de prueba de 40 s sin motor)
+- **Letra**: se cargó la del cifrado con sus secciones (Estrofa 1, Coro, Estrofa 2).
+- **Marcar al ritmo** con Enter real mientras sonaba: 8 renglones con tiempos cada ~2 s (0.83, 2.85, 4.87…). Se guardaron en IndexedDB y como LRC.
+- **Karaoke** a 1 s: «Sublime gracia del Señor» con la 1.ª palabra llena y la 2.ª al 87 %.
+- **Seguir la pista** con la pantalla del proyector en otra pestaña:
+  - A los 2 s se mostró la Estrofa 1.
+  - A los 9 s, el Coro.
+  - A los 26 s, la Estrofa 2.
+- **Funciones del modelo**:
+  - Texto ⇄ renglones ida y vuelta sin cambios.
+  - LRC con título y artista.
+  - Corte de diapositiva en una pausa de 21 s.
+- `npm run build` pasa.
+- **No verificado**: con una canción real separada por el motor, ni con un proyector real.
+
+```mermaid
+sequenceDiagram
+    participant U as 🙋 Usuario
+    participant P as 🎚 Pistas (reproductor)
+    participant L as Letra y karaoke
+    participant S as 📽 Orden de proyección
+    participant O as 🖥 Proyector
+    U->>P: ▶ Tocar
+    U->>L: Enter al empezar cada renglón
+    L->>L: tiempo = reloj − 0.15 s (tiempo original)
+    L->>S: ⏱ Seguir la pista: diapositivas + segundos de inicio
+    loop cada 150 ms mientras suena
+        P->>L: segundo actual
+        L->>S: goLive(diapositiva que toca)
+        S-->>O: BroadcastChannel
+    end
+```

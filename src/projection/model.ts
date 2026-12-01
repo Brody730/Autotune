@@ -24,6 +24,10 @@ export interface ProjItem {
   slides: Slide[];
   /** Texto de origen (para volver a armar las diapositivas con otra cantidad de renglones). */
   source?: string;
+  /** Segundo (de la pista) en que empieza cada diapositiva: la Proyección avanza sola con 🎚 Pistas. */
+  timing?: (number | null)[];
+  /** Pista de 🎚 Pistas de donde salió (para actualizarla en lugar de duplicarla). */
+  trackId?: string;
 }
 
 export type BgPreset = 'black' | 'navy' | 'wine' | 'forest' | 'sunrise' | 'image';

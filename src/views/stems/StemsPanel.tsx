@@ -25,6 +25,7 @@ import { deleteTrack, getStems, getTrack, saveTrack, StoredTrack, updateTrack, u
 import { barsOf, buildSheet, chordIndexAt, chordLabel, chordsInBar, editedKey, fmtTime, notesText } from '../../stems/notes';
 import { StemPlayer } from '../../stems/player';
 import { Panel } from '../LibraryPanel';
+import { LyricsSync } from './LyricsSync';
 import { NoteRoad } from './NoteRoad';
 
 const STEM_INFO: Record<string, { label: string; emoji: string }> = {
@@ -392,7 +393,7 @@ function NewTrack({ engine, onReady }: { engine: boolean; onReady(id: string): v
 
 // ── Una canción: mezclador, notas y descarga ────────────────────────────────
 
-type Tab = 'chords' | 'bass' | 'melody' | 'sheet' | 'text';
+type Tab = 'chords' | 'lyrics' | 'bass' | 'melody' | 'sheet' | 'text';
 
 function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; notation: Notation; liveMidi: number | null; engine: boolean; onBack(): void }) {
   const [track, setTrack] = useState<StoredTrack | null>(null);
@@ -688,6 +689,7 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
         {(
           [
             ['chords', '🎼 Acordes'],
+            ['lyrics', '🎤 Letra y karaoke'],
             ['bass', '🎸 Bajo'],
             ['melody', '🎤 Melodía'],
             ['sheet', '📄 Cifrado'],
@@ -701,6 +703,8 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
       </div>
       {tab === 'chords' ? (
         <ChordGrid track={track} srcT={srcT} chordName={chordName} onSeek={(t) => player?.seek(t / speed)} />
+      ) : tab === 'lyrics' ? (
+        <LyricsSync key={track.id} track={track} player={player} speed={speed} srcT={srcT} onChange={(patch) => setTrack({ ...track, ...patch })} />
       ) : tab === 'bass' || tab === 'melody' ? (
         (tab === 'bass' ? an.bass : an.melody).length ? (
           <>

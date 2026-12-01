@@ -165,6 +165,16 @@ export const proj = {
   addItem(item: ProjItem, select = true) {
     set({ items: [...state.items, item], selected: select ? item.id : state.selected });
   },
+  /** Agrega o actualiza el elemento que viene de una pista de 🎚 Pistas (sin duplicarlo). Devuelve su id. */
+  upsertTrackItem(item: ProjItem): string {
+    const ex = item.trackId ? state.items.find((i) => i.trackId === item.trackId) : undefined;
+    if (ex) {
+      proj.updateItem(ex.id, { ...item, id: ex.id });
+      return ex.id;
+    }
+    proj.addItem(item, false);
+    return item.id;
+  },
   addItems(items: ProjItem[]) {
     if (!items.length) return;
     set({ items: [...state.items, ...items], selected: items[0].id });

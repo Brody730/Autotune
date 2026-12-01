@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EngineTrack } from './api';
+import type { LyricSync } from './lyricSync';
 
 /**
  * Biblioteca de pistas separadas, guardada en este dispositivo (IndexedDB):
@@ -20,6 +21,8 @@ export interface StoredTrack extends EngineTrack {
   sheet: string;
   /** Letra sincronizada (LRC) si se encontró. */
   lrc: string | null;
+  /** Letra marcada renglón por renglón, con secciones (pestaña «Letra y karaoke»). */
+  sync?: LyricSync;
   size: number;
 }
 
