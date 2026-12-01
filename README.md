@@ -13,6 +13,12 @@ Asistencia en vivo para músicos: detección de tonalidad en tiempo real, acorde
 - `src/audio/engine.ts` — ciclo de vida: AudioContext, getUserMedia, AudioWorkletNode.
 - `src/audio/music.ts` — notas ↔ MIDI, inferencia de tonalidad, acordes.
 
+## Plan y progreso
+
+**Para retomar el trabajo, empieza por [`docs/PROGRESO.md`](docs/PROGRESO.md)**: qué se pidió, qué fases
+están hechas (secciones, Biblia, Proyección), cómo está armado el código y qué sigue. El detalle de
+cada cambio está en [`docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
 ## Cuentas y publicación
 
 Ver [`docs/CUENTAS_Y_PUBLICACION.md`](docs/CUENTAS_Y_PUBLICACION.md) (Supabase, PayPal, PWA, tiendas).
