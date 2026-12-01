@@ -31,12 +31,12 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 1 | Reorganización por secciones, Inicio, «Cómo se usa», Ayuda, micrófono solo cuando hace falta | ✅ Hecha | PR #3 · en `main` |
 | 2 | 📜 Biblia: RV1909 incluida, importar OSIS/Zefania/OpenSong/USFX, citas, búsqueda, comparar | ✅ Hecha | PR #4 · en `main` · [`BIBLIA.md`](BIBLIA.md) |
 | 3 | 📽 Proyección tipo OpenLP: orden, diapositivas, pantalla del proyector, tema, PowerPoint/PDF/OpenLyrics | ✅ Hecha | PR #5 · en `main` |
-| 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | rama `claude/fase-4-letra-sincronizada` |
+| 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | PR #6 · en `main` |
 | 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ⏳ Siguiente | — |
 | 6 | Spotify (opcional): importar playlists como lista de canciones | ⏳ Pendiente | — |
 | — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
 
-Las fases 1–3 se subieron a `main` el 2026-12-01; la Fase 4 está lista en su rama (Vercel publica `main` sola en
+Las fases 1–4 se subieron a `main` el 2026-12-01 (Vercel publica `main` sola en
 https://autotune-nu.vercel.app).
 
 ## Qué sigue (detalle de lo pendiente)
@@ -138,8 +138,8 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 
 - `main` se publica sola en Vercel. Cada fase se hizo en su rama (`claude/…`) con su PR y una vista
   previa de Vercel; las ramas van una encima de la otra (fase 1 → 2 → 3).
-- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3) en `Brody730/Autotune` (las 3 ya en `main`).
-  La Fase 4 está en la rama `claude/fase-4-letra-sincronizada` (sale de `main`).
+- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3) y #6 (Fase 4) en `Brody730/Autotune`; todas ya en `main`.
+  Cada fase nueva sale de `main` en su propia rama `claude/…`.
 - La carpeta principal `C:\Users\Jozet\Desktop\AutoTune` se actualizó con `git pull` + `npm install`
   el 2026-12-01 (estaba en una versión vieja de `main`). Para traer lo nuevo: `git -C <carpeta> pull`.
 - Commits con la línea `Co-Authored-By: Claude …` al final.
