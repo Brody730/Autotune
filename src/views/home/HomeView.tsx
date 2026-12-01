@@ -9,7 +9,6 @@ const KIND: Record<string, string> = { servicio: 'Servicio', ensayo: 'Ensayo', e
 
 /** Lo que viene en las siguientes fases (para que se vea hacia dónde va la app). */
 const SOON = [
-  { icon: '📜', label: 'Biblia', text: 'Importar versiones en XML (OSIS, Zefania, OpenSong) y buscar pasajes.' },
   { icon: '📽', label: 'Proyección', text: 'Letras y versículos en el proyector, con diapositivas que tú editas.' },
   { icon: '🎼', label: 'Letra sincronizada', text: 'Marcas tipo karaoke en las pistas y exportar el multitrack completo.' },
   { icon: '💻', label: 'App para la compu', text: 'Versión de escritorio con Rust (Windows y Mac), en análisis.' },

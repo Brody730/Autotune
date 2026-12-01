@@ -21,6 +21,7 @@ import { GROUPS, go, SectionId, sectionById, SECTIONS, useSection } from './sect
 // Las secciones pesadas se cargan solo cuando se abren (la app arranca más rápido)
 const PracticePanel = lazy(() => import('../views/practice/PracticePanel').then((m) => ({ default: m.PracticePanel })));
 const StemsPanel = lazy(() => import('../views/stems/StemsPanel').then((m) => ({ default: m.StemsPanel })));
+const BiblePanel = lazy(() => import('../views/bible/BiblePanel'));
 
 const toHome = () => go('inicio');
 
@@ -72,6 +73,9 @@ export function Shell() {
       break;
     case 'himnario':
       content = <HymnalPanel onClose={toHome} onStage={s.sendHymnToStage} />;
+      break;
+    case 'biblia':
+      content = <BiblePanel />;
       break;
     case 'servicios':
     case 'banda':

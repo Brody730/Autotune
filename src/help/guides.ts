@@ -84,6 +84,30 @@ export const GUIDES: Record<SectionId, Guide> = {
     needs: 'Cada iglesia carga los himnos que tiene derecho a usar (ver docs/HIMNARIO.md).',
   },
 
+  biblia: {
+    summary: 'La Biblia sin internet: busca citas o palabras y compara versiones.',
+    what: 'Instala la Reina-Valera 1909 con un clic o importa otras versiones en XML (los mismos archivos que usa OpenLP). Busca «Juan 3:16», «Salmo 23» o palabras, lee capítulo por capítulo, compara dos versiones lado a lado y copia los versículos que elijas.',
+    steps: [
+      'La primera vez: «Instalar Reina-Valera 1909» (dominio público) o «Importar archivo XML» con otra versión (OSIS, Zefania, OpenSong o USFX).',
+      'Escribe una cita y pulsa Buscar: «Juan 3:16», «Jn 3.16-18», «1 Co 13:4-7», «Salmo 23», «Primera de Juan 4:8», «Mt 5:3-12; 6:9».',
+      'Si lo que escribes no es una cita, busca esas palabras en toda la Biblia (sin importar acentos). Entre comillas busca la frase exacta: «"no temas"».',
+      'Toca los versículos para seleccionarlos (Mayús + clic elige un tramo) y pulsa Copiar: se copian con la cita y la versión.',
+      'En «Comparar con» elige otra versión instalada para verlas lado a lado.',
+    ],
+    tips: [
+      '◀ ▶ o las flechas ← → del teclado cambian de capítulo; con el botón del libro eliges libro y capítulo.',
+      'A− / A+ cambian el tamaño de la letra (se guarda en este dispositivo).',
+      'En Versiones puedes renombrar, borrar o guardar un respaldo .json para pasar una versión a otro dispositivo.',
+      'Pronto: mandar los versículos a la Proyección como diapositivas.',
+    ],
+    needs: 'Importa solo versiones que tu iglesia tenga derecho a usar: RVR1960, NVI, NTV y LBLA tienen derechos de autor; la RV1909 es de dominio público.',
+    problems: [
+      { q: 'Dice que no reconoce el formato', a: 'Acepto OSIS, Zefania, OpenSong y USFX en XML. Los módulos de e-Sword, MySword o SWORD todavía no se pueden importar.' },
+      { q: 'Faltan libros', a: 'Solo se guardan los 66 libros de la Biblia protestante; al importar se avisa cuáles se omitieron.' },
+      { q: 'Una cita abre otro libro', a: 'Escribe más letras del libro («Fil» es Filipenses, «Flm» es Filemón) o el nombre completo.' },
+    ],
+  },
+
   servicios: {
     summary: 'El orden de cada servicio o ensayo, con el tono de cada canción, para toda la banda.',
     what: 'Arma la lista de un servicio, ensayo o evento con fecha. Cada canción lleva su tono y notas («coro x2»). Toda la banda la ve al momento y desde aquí se dirige la JAM con esa lista.',
@@ -177,9 +201,13 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Qué navegador uso?', a: 'Chrome o Edge en la computadora y Chrome en Android. En iPhone funciona Safari, pero sin reconocimiento de canción por voz.' },
   {
     q: '¿Funciona sin internet?',
-    a: 'Sí: el tono y los acordes del Escenario, el Himnario, tu Repertorio y las pistas ya separadas. Necesitan internet el reconocimiento por voz, la búsqueda de letras, la Banda, los Servicios y la JAM.',
+    a: 'Sí: el tono y los acordes del Escenario, el Himnario, la Biblia (ya instalada), tu Repertorio y las pistas ya separadas. Necesitan internet el reconocimiento por voz, la búsqueda de letras, la Banda, los Servicios y la JAM.',
   },
   { q: '¿Dónde se guardan mis datos?', a: 'En este dispositivo. Si inicias sesión, también en tu cuenta para tenerlos en tus otros dispositivos.' },
   { q: '¿Por qué ya no se enciende el micrófono al abrir la app?', a: 'Ahora solo se enciende al entrar a Escenario, a Práctica o al medir tu rango vocal. Una vez encendido, sigue escuchando aunque cambies de sección.' },
+  {
+    q: '¿Qué versiones de la Biblia puedo usar?',
+    a: 'La Reina-Valera 1909 viene incluida (es de dominio público). Otras se importan en XML (OSIS, Zefania, OpenSong o USFX), solo si tu iglesia tiene derecho a usarlas.',
+  },
   { q: '¿Hay app para la computadora?', a: 'Está en análisis una versión para Windows y Mac (ver docs/APP_ESCRITORIO.md). Mientras tanto, «Instalar» en Cuenta y ajustes la deja como app en tu compu.' },
 ];

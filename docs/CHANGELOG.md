@@ -577,3 +577,48 @@ flowchart TB
     G -.-> HB[«Cómo se usa» de cada sección]
     G -.-> SIS
 ```
+
+---
+
+## 2026-12-01 — Fase 2: 📜 Biblia (versiones en XML, citas, búsqueda y comparación)
+
+### Qué se agregó
+- Sección **Biblia** en *Preparar* (y su «Cómo se usa», tarjeta en Inicio y pregunta en Ayuda).
+- **Reina-Valera 1909** (dominio público) incluida: se instala con un clic (≈1.3 MB) y queda en el dispositivo; después funciona sin internet.
+- **Importar versiones** en los formatos de OpenLP: **OSIS, Zefania, OpenSong y USFX**, con detección automática del formato y de la codificación. Antes de guardar se revisan nombre, abreviatura y derechos, con un versículo de ejemplo.
+- **Citas en español**: «Juan 3:16», «Jn 3.16-18», «1 Co 13:4-7», «Salmo 23», «Primera de Juan 4:8», «Mt 5:3-12; 6:9-13», «Hch 2:1-3:5», «Judas 3»… La cita abre el capítulo con los versículos resaltados.
+- **Búsqueda por palabras** en toda la versión, sin importar acentos («jehova pastor»), o frase exacta entre comillas («"no temas"»), con las palabras resaltadas.
+- **Leer**: elegir libro y capítulo, ◀ ▶ y flechas del teclado, tamaño de letra A−/A+.
+- **Seleccionar y copiar** versículos (Mayús + clic para un tramo): se copian con la cita y la versión.
+- **Comparar** dos versiones lado a lado (en el celular, una debajo de la otra).
+- **Versiones**: renombrar, borrar y «⤓ Respaldo» (.json) para pasarla a otro dispositivo.
+
+### Decisiones técnicas
+- Lector XML propio por eventos (`src/bible/xml.ts`): las Biblias pesan 5–15 MB y así no se arma el árbol completo; funciona igual en el navegador y en Node.
+- Todo formato se convierte a un `BiblePack` (libros → capítulos → versículos). Se guarda en IndexedDB (`lsa-biblias`) un registro por capítulo; para buscar palabras se carga la versión completa en memoria una vez.
+- La RV1909 se convirtió del USFX de open-bibles con `scripts/build-bible-pack.mjs`, que usa los mismos lectores de la app (cargados con Vite). Se sirve desde `public/biblias/` y no entra en la caché inicial de la PWA.
+- Solo se guardan los 66 libros; los demás se informan al importar.
+- Ver `docs/BIBLIA.md`.
+
+### Archivos
+- Nuevos: `src/bible/{books,xml,formats,reference,search,store}.ts`, `src/views/bible/{BiblePanel.tsx,bible.css}`, `public/biblias/rv1909.json`, `scripts/build-bible-pack.mjs`, `docs/BIBLIA.md`.
+- Modificados: `src/app/sections.ts`, `src/app/Shell.tsx` (sección cargada al abrirla), `src/help/guides.ts`, `src/views/home/HomeView.tsx`.
+
+### Verificado (navegador)
+- RV1909 convertida: 66 libros, 1,189 capítulos y 31,087 versículos, sin versículos vacíos. Instalación en la app: ~0.3 s.
+- Archivos de prueba de cada formato: Zefania (con notas, estilos, entidades y un libro deuterocanónico omitido), OSIS con marcas `sID`/`eID` y OSIS con versículos contenedor, OpenSong y un Zefania en ISO-8859-1. Un archivo que no es Biblia da un mensaje claro.
+- 23 citas de ejemplo (incluidas «Mc 16:15» → Marcos, «Flm 1:6» → Filemón y una inválida «Juan 3:20-16»).
+- «1 Co 13:4-7» resalta 4–7; «"no temas"» encuentra 49 versículos; «Hch 2:1-3:5» resalta hasta el 2:47; «Abdías 5» y «Judas 3-4» abren el versículo; copiar; importar una segunda versión y compararla; borrarla. Celular (375 px). `npm run build` pasa.
+- **No verificado**: archivos reales de OSIS/Zefania/OpenSong de otras fuentes (solo los de prueba y el USFX de la RV1909).
+
+```mermaid
+flowchart LR
+    XML[Archivo XML<br/>OSIS · Zefania · OpenSong · USFX] --> DET[detectFormat]
+    RV[public/biblias/rv1909.json] --> PACK
+    DET --> SAX[xml.ts: lector por eventos]
+    SAX --> PACK[BiblePack<br/>libros → capítulos → versículos]
+    PACK --> IDB[(IndexedDB<br/>un registro por capítulo)]
+    IDB --> READ[Leer · comparar]
+    IDB --> FIND[Buscar palabras]
+    Q[«1 Co 13:4-7»] --> REF[reference.ts] --> READ
+```

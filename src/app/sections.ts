@@ -11,6 +11,7 @@ export type SectionId =
   | 'escenario'
   | 'repertorio'
   | 'himnario'
+  | 'biblia'
   | 'servicios'
   | 'pistas'
   | 'banda'
@@ -32,6 +33,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'inicio', label: 'Inicio', icon: '🏠', group: 'inicio' },
   { id: 'repertorio', label: 'Repertorio', icon: '🎵', group: 'preparar' },
   { id: 'himnario', label: 'Himnario', icon: '📖', group: 'preparar' },
+  { id: 'biblia', label: 'Biblia', icon: '📜', group: 'preparar' },
   { id: 'servicios', label: 'Servicios', icon: '⛪', group: 'preparar' },
   { id: 'pistas', label: 'Pistas', icon: '🎚', group: 'preparar' },
   { id: 'escenario', label: 'Escenario', icon: '🎤', group: 'envivo' },
