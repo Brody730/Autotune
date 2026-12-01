@@ -3,6 +3,7 @@ import { keyLabel } from '../audio/music';
 import { inferSheetKey, parseSheet } from '../song/chords';
 import { cleanPastedSheet } from '../song/importSheet';
 import { normalize } from '../song/text';
+import { Panel } from '../views/LibraryPanel';
 import { exportJson, hymnStore, importFiles, useHymns } from './hymnStore';
 import { HymnViewer } from './HymnViewer';
 import { Hymn, HYMN_COUNT, normalizeHymnText, searchText, simplify, splitSections } from './model';
@@ -73,15 +74,8 @@ export function HymnalPanel({ onClose, onStage }: { onClose(): void; onStage?(h:
   const openHymn = open !== null ? hymns[open] : null;
 
   return (
-    <div className="panel-wrap" role="dialog" aria-label="Himnario">
-      <div className="panel hymnal">
-        <div className="panel-head">
-          <h1>Himnos de Gloria y Triunfo</h1>
-          <button className="ctl" onClick={onClose}>
-            ✕ Volver al escenario
-          </button>
-        </div>
-        <div className="panel-body">
+    <>
+      <Panel title="Himnos de Gloria y Triunfo" onClose={onClose} className="hymnal">
           <div className="hy-search">
             <input
               autoFocus
@@ -180,8 +174,7 @@ export function HymnalPanel({ onClose, onStage }: { onClose(): void; onStage?(h:
               );
             })}
           </ul>
-        </div>
-      </div>
+      </Panel>
 
       {openHymn ? (
         <HymnViewer
@@ -206,7 +199,7 @@ export function HymnalPanel({ onClose, onStage }: { onClose(): void; onStage?(h:
           }}
         />
       ) : null}
-    </div>
+    </>
   );
 }
 

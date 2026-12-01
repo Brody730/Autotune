@@ -1,0 +1,185 @@
+import type { SectionId } from '../app/sections';
+
+/**
+ * Instrucciones de cada sección. Es la misma información para:
+ * la tarjeta de Inicio (`summary`), el botón «Cómo se usa» de cada sección y
+ * la página de Ayuda. Si cambia cómo funciona algo, se actualiza aquí.
+ */
+
+export interface Guide {
+  /** Una línea: para qué sirve (va en la tarjeta de Inicio). */
+  summary: string;
+  /** Un párrafo corto con más detalle. */
+  what: string;
+  steps: string[];
+  tips?: string[];
+  problems?: { q: string; a: string }[];
+  /** Qué necesita para funcionar (cuenta, compu, internet…). */
+  needs?: string;
+}
+
+export const GUIDES: Record<SectionId, Guide> = {
+  inicio: {
+    summary: 'Tu punto de partida: todas las secciones y para qué sirven.',
+    what: 'La app está ordenada según el momento: Preparar (antes del servicio), En vivo (durante el servicio) y Ensayar (para mejorar). Cada sección tiene su botón «Cómo se usa» con los pasos.',
+    steps: [
+      'Antes del servicio: arma tu repertorio, carga los himnos, prepara la lista del servicio y separa las pistas que necesites.',
+      'Durante el servicio: abre Escenario en el dispositivo que escucha a la voz principal; si tocas con la banda, dirige o únete a la JAM.',
+      'Para mejorar: practica tu instrumento con puntaje y escucha las grabaciones de los servicios.',
+    ],
+    tips: ['El menú de la izquierda (o el de abajo en el celular) te lleva a cualquier sección.', 'Puedes repetir el recorrido de bienvenida desde Ayuda.'],
+  },
+
+  escenario: {
+    summary: 'Escucha al cantante: nota, tono, acordes transportados y la letra que avanza.',
+    what: 'Pon el dispositivo cerca de la voz principal (o conecta la interfaz de audio). La app detecta la nota y la tonalidad, reconoce la alabanza, muestra la letra que sigue al cantante y los acordes ya transportados al tono en que se está cantando.',
+    steps: [
+      'Elige tu micrófono o interfaz en el selector 🎤 y permite el acceso cuando el navegador lo pida.',
+      'Canta o toca: la nota aparece al instante y, tras unos segundos, la tonalidad con sus notas.',
+      'La canción se reconoce sola por lo que se canta. Si no, búscala por nombre o usa «Identificar audio» con una grabación sonando.',
+      'Pulsa «Acordes» para pegar el cifrado de esa canción una sola vez: desde entonces se transporta solo al tono que cantes.',
+      'Pulsa REC para grabar el servicio o el ensayo; queda en Ensayar → Grabaciones con una marca en cada canción.',
+    ],
+    tips: [
+      'El candado 🔓/🔒 fija la tonalidad para que no cambie a media canción.',
+      'Con − / auto / + ajustas el tono de los acordes a mano.',
+      'Flechas ↑/↓ o un pedal Bluetooth (PageUp/PageDown) mueven la letra.',
+      'Do‑Re‑Mi / C‑D‑E cambia la notación en toda la app.',
+      'El micrófono sigue escuchando aunque cambies de sección (la JAM y la grabación no se cortan).',
+    ],
+    problems: [
+      { q: 'Dice «Sin micrófono»', a: 'Da permiso en el candado de la barra de direcciones y pulsa Reintentar. Si otra app usa el micrófono (Zoom, OBS…), ciérrala.' },
+      { q: 'No reconoce la canción por voz', a: 'El reconocimiento por voz funciona en Chrome y Edge (Brave lo bloquea). Busca la canción por nombre, o pon tu clave de AudD en ⚙ para más búsquedas al día.' },
+      { q: 'La tonalidad cambia sola', a: 'Fíjala con el candado 🔒 o pulsa ↺ para empezar de cero al cambiar de canción.' },
+    ],
+  },
+
+  repertorio: {
+    summary: 'Tus canciones con el tono en que las cantas, medleys y sesiones.',
+    what: 'Cada canción que se reconoce en el escenario se guarda aquí sola, con el tono en que se cantó y el rango de notas. También puedes crear tus propias canciones pegando la letra y los acordes.',
+    steps: [
+      'Busca una canción y ábrela: ves su tono original, el tono en que la cantaste y su cifrado.',
+      'Con «Mi tono» (− / original / +) la pasas al tono que mejor te queda; si mediste tu rango vocal, la app te sugiere uno.',
+      '«＋ Crear mi canción» para pegar la letra con acordes o subir un .txt / ChordPro.',
+      'En «Medleys y sesiones» está cada servicio que cantaste; márcalo con ★ para guardarlo como medley y usa «Ensayar en mi tono».',
+    ],
+    tips: ['Haz un respaldo de vez en cuando en Cuenta y ajustes → Exportar.'],
+    problems: [{ q: 'No veo mis canciones en otro dispositivo', a: 'Inicia sesión en Cuenta y ajustes con la misma cuenta en los dos dispositivos: se sincronizan solas.' }],
+  },
+
+  himnario: {
+    summary: 'Himnos de Gloria y Triunfo con acordes, sin internet y con desplazamiento automático.',
+    what: 'Lista del 1 al 329 para buscar por número o por palabras de la letra. El visor tiene pantalla completa, desplazamiento automático, acordes resaltados, transporte, capo y modo para proyector.',
+    steps: [
+      'Escribe el número y pulsa Enter para abrirlo, o busca por palabras de la letra (sin importar acentos).',
+      'La app no trae las letras: cárgalas con el editor de cada himno (pega y pulsa 🧹 Limpiar pegado) o con Importar (.json, .txt o .cho).',
+      'En el visor: ▶ inicia el desplazamiento (con cuenta regresiva), los botones de los lados cambian la velocidad, − / + transportan medio tono y «Solo acordes» / «Solo letra» cambian la vista.',
+      '🎤 Escenario manda el himno al escenario para seguir el tono en vivo.',
+    ],
+    tips: [
+      'Pedal o teclado: PageDown/PageUp avanzan pantalla, ←/→ himno anterior/siguiente, espacio inicia/pausa, F pantalla completa.',
+      '«Lista del culto» arma el orden de los himnos de hoy.',
+      '⤒ Respaldo .json pasa todo tu himnario a otro músico o al celular.',
+    ],
+    needs: 'Cada iglesia carga los himnos que tiene derecho a usar (ver docs/HIMNARIO.md).',
+  },
+
+  servicios: {
+    summary: 'El orden de cada servicio o ensayo, con el tono de cada canción, para toda la banda.',
+    what: 'Arma la lista de un servicio, ensayo o evento con fecha. Cada canción lleva su tono y notas («coro x2»). Toda la banda la ve al momento y desde aquí se dirige la JAM con esa lista.',
+    steps: [
+      'Inicia sesión y crea o únete a tu ministerio (en Banda y JAM).',
+      'Crea un servicio, ensayo o evento con su fecha.',
+      'Agrega canciones de la bóveda, ordénalas con ↑↓ y elige el tono de cada una.',
+      '«Modo ensayo» muestra todos los cifrados seguidos, cada uno en su tono; se puede descargar en .txt o imprimir.',
+      '«Usar en la JAM» abre el escenario dirigiendo la JAM con esa lista (⏮/⏭ para pasar de canción).',
+    ],
+    needs: 'Necesita cuenta y un ministerio (gratis).',
+    problems: [{ q: 'No me deja crear servicios', a: 'Primero inicia sesión en Cuenta y ajustes y luego crea o únete a una banda en Banda y JAM.' }],
+  },
+
+  pistas: {
+    summary: 'Separa una canción en voz, batería, bajo y más; saca acordes y notas.',
+    what: 'Pega un enlace de YouTube o sube un audio: el Motor de pistas (un programa en tu compu) separa los instrumentos, detecta tempo, tono, acordes y las notas del bajo y la voz. Después mezclas, cambias tono o velocidad y descargas todo.',
+    steps: [
+      'Instala y abre el «Motor de pistas» en tu computadora (Windows o Mac): esta pantalla te guía con el instalador.',
+      'Pega el enlace o sube tu archivo y elige 4 pistas (voz, batería, bajo, otros) o 6 (más guitarra y piano).',
+      'En el mezclador: volumen, M (silencio) y S (solo) por pista, tramo A–B para repetir y atajos como «Sin bajo» o «Karaoke».',
+      'Cambia el tono (±6) o la velocidad (50–125 %) sin deformar el sonido; los acordes se transportan solos.',
+      'Descarga el ZIP con la mezcla, cada pista en MP3, notas, cifrado y MIDI, o pulsa «🎮 Practicar con puntaje».',
+    ],
+    tips: ['Cada canción separada queda guardada en este dispositivo: después funciona sin el motor y sin internet.'],
+    problems: [
+      { q: 'No se conecta al motor', a: 'Deja abierta la ventana del Motor de pistas. Si el navegador pregunta por «Acceso a la red local» (Chrome/Edge) o «localhost» (Brave), permítelo.' },
+      { q: 'En el celular no aparece', a: 'La separación necesita la computadora; en el celular todavía no está disponible.' },
+      { q: 'Los acordes no son exactos', a: 'Son una estimación automática (mayores y menores, compás de 4/4). Puedes corregir el cifrado en la pestaña de cifrado.' },
+    ],
+    needs: 'Solo en computadora con el Motor de pistas instalado.',
+  },
+
+  banda: {
+    summary: 'Tu ministerio: bóveda de cifrados compartida, integrantes y JAM en vivo.',
+    what: 'Une a todo el ministerio. En la JAM, el dispositivo que escucha a la voz principal transmite la canción, la línea que se canta y los acordes ya transportados a la pantalla de cada integrante, según su instrumento.',
+    steps: [
+      'Crea tu ministerio o únete con el código de invitación (el botón Invitar lo manda por WhatsApp).',
+      'En la Bóveda agrega los cifrados: pégalos desde LaCuerda o Cifra Club (se limpian solos) o importa archivos .cho/.txt.',
+      '«🎤 Dirigir JAM aquí» en el dispositivo que escucha a la voz principal.',
+      '«👥 Unirme a la JAM» en los demás: cada quien elige su vista (acordes, bajo, batería, letra o proyección).',
+      'Quien dirige manda avisos que salen en grande en todas las pantallas: Coro, Repetir, Puente, Final, Subir, Bajar.',
+    ],
+    tips: ['Las canciones de la bóveda también se reconocen por voz y su cifrado tiene prioridad en el escenario.', 'Cada integrante puede cambiar su rol en Integrantes.'],
+    needs: 'Necesita cuenta e internet.',
+    problems: [{ q: 'Los integrantes no ven la JAM', a: 'Todos deben estar en la misma banda, con internet, y quien dirige debe tener el escenario escuchando.' }],
+  },
+
+  practica: {
+    summary: 'Toca tu bajo sobre una pista, estilo Guitar Hero, con puntaje.',
+    what: 'Elige una canción y un estilo (norteña, cumbia, vals, rock, balada, alabanza) o la grabación original separada en Pistas. La app escucha cada nota que tocas, la califica y te dice si te adelantas o te atrasas.',
+    steps: [
+      'Conecta el bajo a tu interfaz de audio y elígela en el selector 🎤 de esta sección.',
+      'Elige una canción con acordes (Repertorio o bóveda) o una separada en Pistas («Original (automático)»).',
+      'Ajusta estilo, BPM, tono y compases por acorde, y pulsa empezar: hay un compás de cuenta.',
+      'Verde = nota perfecta o bien, rojo = fallada. Las notas de adorno no cuentan como error.',
+      'Al final ves tu puntaje, si vas a tiempo y la grabación de tu toma.',
+    ],
+    tips: ['Si siempre dice que te atrasas, usa «Ajustar latencia» en los resultados.'],
+    problems: [{ q: 'No aparece ninguna canción', a: 'Agrega una canción con acordes en Repertorio o separa una en Pistas.' }],
+  },
+
+  grabaciones: {
+    summary: 'Las grabaciones de tus servicios, ensayos y prácticas, con una marca en cada canción.',
+    what: 'Todo lo que grabas con REC (en Escenario) o en Práctica se guarda en este dispositivo, en trozos de 2 segundos para no perderse aunque se cierre la pestaña.',
+    steps: ['Graba con REC en Escenario.', 'Aquí escucha, salta a cada canción marcada, renombra, descarga o borra.', 'Abajo ves cuánto espacio ocupan.'],
+    problems: [
+      { q: 'Se borró una grabación', a: 'Si al dispositivo le falta espacio, el navegador puede borrar datos. Descarga las grabaciones importantes.' },
+    ],
+  },
+
+  cuenta: {
+    summary: 'Cuenta opcional, rango vocal, instalar la app y respaldos.',
+    what: 'Sin cuenta todo funciona y se guarda en este dispositivo. Con cuenta (Google o enlace al correo) tus canciones y sesiones se sincronizan y puedes usar Banda, Servicios y JAM.',
+    steps: [
+      'Inicia sesión con Google o con el enlace que llega a tu correo.',
+      'Mide tu rango vocal: canta tu nota más grave y tu nota más aguda; con eso la app sugiere tu tono en cada canción.',
+      '«Instalar» pone la app en tu pantalla de inicio (en iPhone: Compartir → Agregar a inicio).',
+      'Exporta un respaldo (.json) de canciones, cifrados y medleys, o impórtalo en otro dispositivo.',
+    ],
+  },
+
+  ayuda: {
+    summary: 'Todas las instrucciones juntas y las preguntas frecuentes.',
+    what: 'Aquí están las guías de todas las secciones. En cada sección también tienes el botón «Cómo se usa».',
+    steps: [],
+  },
+};
+
+export const FAQ: { q: string; a: string }[] = [
+  { q: '¿Qué navegador uso?', a: 'Chrome o Edge en la computadora y Chrome en Android. En iPhone funciona Safari, pero sin reconocimiento de canción por voz.' },
+  {
+    q: '¿Funciona sin internet?',
+    a: 'Sí: el tono y los acordes del Escenario, el Himnario, tu Repertorio y las pistas ya separadas. Necesitan internet el reconocimiento por voz, la búsqueda de letras, la Banda, los Servicios y la JAM.',
+  },
+  { q: '¿Dónde se guardan mis datos?', a: 'En este dispositivo. Si inicias sesión, también en tu cuenta para tenerlos en tus otros dispositivos.' },
+  { q: '¿Por qué ya no se enciende el micrófono al abrir la app?', a: 'Ahora solo se enciende al entrar a Escenario, a Práctica o al medir tu rango vocal. Una vez encendido, sigue escuchando aunque cambies de sección.' },
+  { q: '¿Hay app para la computadora?', a: 'Está en análisis una versión para Windows y Mac (ver docs/APP_ESCRITORIO.md). Mientras tanto, «Instalar» en Cuenta y ajustes la deja como app en tu compu.' },
+];

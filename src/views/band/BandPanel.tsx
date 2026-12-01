@@ -18,6 +18,7 @@ export function BandPanel({
   onLogin,
   onHostJam,
   onJoinJam,
+  mode = 'band',
 }: {
   notation: Notation;
   loggedIn: boolean;
@@ -25,12 +26,21 @@ export function BandPanel({
   onLogin(): void;
   onHostJam(ev: BandEvent | null): void;
   onJoinJam(): void;
+  /** «band»: bóveda, integrantes y JAM · «services»: solo servicios y ensayos. */
+  mode?: 'band' | 'services';
 }) {
   const bands = useBand((s) => s.bands);
   const activeId = useBand((s) => s.activeId);
   const loading = useBand((s) => s.loading);
   const error = useBand((s) => s.error);
-  const [tab, setTab] = useState<Tab>('events');
+  const tabs: [Tab, string][] =
+    mode === 'services'
+      ? [['events', '⛪ Servicios y ensayos']]
+      : [
+          ['vault', '📖 Bóveda de cifrados'],
+          ['members', '👥 Integrantes'],
+        ];
+  const [tab, setTab] = useState<Tab>(tabs[0][0]);
   const [setup, setSetup] = useState<'create' | 'join' | null>(null);
 
   if (!cloudEnabled || !loggedIn) {
@@ -38,7 +48,11 @@ export function BandPanel({
       <Panel title="Ministerio" onClose={onClose}>
         <div className="empty">
           <p className="verse">«Cantadle cántico nuevo; hacedlo bien, tañendo con júbilo.» — Salmo 33:3</p>
-          <p>El modo banda une a todo el ministerio de alabanza: bóveda de cifrados compartida, lista de cada servicio y la JAM en vivo en la pantalla de cada integrante.</p>
+          <p>
+            {mode === 'services'
+              ? 'Los servicios y ensayos se comparten con toda tu banda: el orden de las canciones, el tono de cada una y las notas («coro x2»). Para armarlos necesitas una cuenta y un ministerio (en Banda y JAM).'
+              : 'El modo banda une a todo el ministerio de alabanza: bóveda de cifrados compartida, lista de cada servicio y la JAM en vivo en la pantalla de cada integrante.'}
+          </p>
           <button className="cta" onClick={onLogin}>
             Inicia sesión para empezar
           </button>
@@ -74,6 +88,7 @@ export function BandPanel({
                 + Otra banda
               </button>
             </div>
+            {mode === 'band' ? (
             <div className="jam-ctas">
               <button className="cta" onClick={() => onHostJam(null)} title="Este dispositivo escucha a la voz principal y lo transmite a todos">
                 🎤 Dirigir JAM aquí
@@ -82,21 +97,18 @@ export function BandPanel({
                 👥 Unirme a la JAM
               </button>
             </div>
+            ) : null}
           </div>
 
-          <div className="tabs">
-            {(
-              [
-                ['events', '⛪ Servicios y ensayos'],
-                ['vault', '📖 Bóveda de cifrados'],
-                ['members', '👥 Integrantes'],
-              ] as [Tab, string][]
-            ).map(([t, l]) => (
-              <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
-                {l}
-              </button>
-            ))}
-          </div>
+          {tabs.length > 1 ? (
+            <div className="tabs">
+              {tabs.map(([t, l]) => (
+                <button key={t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          ) : null}
 
           {tab === 'vault' ? <Vault notation={notation} /> : null}
           {tab === 'events' ? <Events notation={notation} onUseInJam={(ev) => onHostJam(ev)} /> : null}

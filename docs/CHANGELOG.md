@@ -520,3 +520,60 @@ flowchart LR
 - Nuevo `normalizeHymnText` (`src/hymnal/model.ts`), que convierte «1ra/2da/3ra estrofa», «1° estrofa», «Primera estrofa», «Estrofa 2», «(Verso 3)», «Coro:», «Estribillo» y «Coro x2» a `[Estrofa N]` / `[Coro]`. El visor lo aplica siempre, aunque no se pulse Limpiar.
 - Limpiar ahora reescribe el texto en el formato estándar, deja una línea en blanco antes de cada sección y avisa qué encontró («Listo: Estrofa 1 · Coro · Estrofa 2 · Estrofa 3»).
 - Probado con un himno pegado con esos encabezados: reconoce las 4 secciones y las estrofas 2 y 3 toman los acordes de la 1.
+
+---
+
+## 2026-12-01 — Fase 1: la app se ordena por secciones (Preparar · En vivo · Ensayar)
+
+### Por qué
+La app empezó como una sola pantalla (el escenario) y cada función nueva agregó un botón arriba: llegó a tener 13 controles mezclados (navegación, micrófono, notación, REC…). Además, el micrófono se pedía al abrir la página aunque solo se fuera al Himnario.
+
+### Qué cambió para quien la usa
+- **Menú por secciones**: a la izquierda en la compu y abajo en el celular (Inicio · Repertorio · Escenario · Himnario · Más).
+  - **Preparar**: Repertorio (canciones, medleys), Himnario, Servicios, Pistas.
+  - **En vivo**: Escenario, Banda y JAM.
+  - **Ensayar**: Práctica, Grabaciones.
+  - Cuenta y ajustes · Ayuda.
+- **Inicio**: saludo, accesos rápidos, lo que está activo (micrófono, canción, REC, JAM), el **próximo servicio** de la banda (con «Dirigir JAM con esta lista») y una tarjeta por sección con para qué sirve. También muestra lo que viene («En camino»: Biblia, Proyección, letra sincronizada, app para la compu).
+- **«Cómo se usa»** en cada sección: para qué sirve, paso a paso, consejos y «Si algo no funciona». **Ayuda** junta todas las guías y preguntas frecuentes, y repite el recorrido de bienvenida.
+- **Recorridos**: el de bienvenida ahora explica el menú (7 pasos); el del Escenario (nota, tono, acordes…) se abre desde su «Cómo se usa».
+- **Escenario**: sus controles (REC, nivel, micrófono, Do/C, ↺, ⛶) quedan solo en el Escenario. Si falla el micrófono, el aviso tapa solo el escenario, no el menú.
+- **Micrófono solo cuando hace falta**: se enciende al entrar a Escenario o Práctica, al medir el rango vocal o al dirigir la JAM. Una vez encendido sigue escuchando aunque cambies de sección: la JAM sigue transmitiendo y la grabación sigue corriendo (el menú lo indica con «en vivo», el cronómetro de REC y «JAM · n»). El reconocimiento por voz también espera a que se pida el micrófono.
+- **Servicios** salió de Banda y es su propia sección; Banda y JAM queda con la bóveda, los integrantes y los botones de la JAM. **Grabaciones** salió de la Biblioteca.
+- Cada sección tiene su propia dirección (`#/escenario`, `#/himnario`…): se puede guardar en favoritos y el botón «atrás» funciona. Los enlaces viejos (`?vista=himnario`, `?unirse=CODIGO`) siguen funcionando.
+- Práctica y Pistas se cargan solo al abrirlas (la app arranca más ligera).
+
+### Archivos
+- Nuevos:
+  - `src/app/sections.ts` (secciones y navegación por `#/`), `src/app/Shell.tsx` (menú, encabezado de sección, celular), `src/app/HelpButton.tsx`, `src/app/shell.css`.
+  - `src/live/LiveProvider.tsx` (todo el estado en vivo que antes estaba en `App.tsx`), `src/live/controls.tsx` (selector de micrófono y Do/C).
+  - `src/views/stage/StageView.tsx` (la pantalla del escenario), `src/views/home/HomeView.tsx`, `src/views/help/HelpView.tsx`.
+  - `src/help/guides.ts` (todas las instrucciones en un solo lugar), `src/help/HelpDrawer.tsx`, `src/views/panelEmbed.ts`.
+  - `docs/APP_ESCRITORIO.md` (análisis de la app de escritorio en Rust).
+- Modificados: `src/App.tsx` (ahora solo junta `LiveProvider` + `Shell`), `src/main.tsx`, `src/views/LibraryPanel.tsx` (`Panel` incrustado, pestañas por sección), `src/views/band/BandPanel.tsx` (modo `services`/`band`), `src/hymnal/HymnalPanel.tsx` (usa `Panel`), `src/views/Tour.tsx` (recorrido general y del escenario), `src/views/AccountPanel.tsx` (pide el micrófono al medir el rango), textos en `PracticePanel`, `StemsPanel`, `NewSong`.
+
+### Decisiones técnicas
+- **Dos contextos**: `useLive()` trae todo (cambia con cada nota, ~47 veces por segundo) y `useLiveStatus()` solo lo que cambia poco (notación, micrófono, REC, JAM, sesión). El menú y las secciones usan el segundo, así no se vuelven a dibujar con cada nota.
+- **Paneles incrustados**: los paneles existentes (`Panel`) se muestran dentro de la sección cuando están bajo `PanelEmbed` (sin fondo oscuro, sin «cerrar», sin título propio). Fuera de él siguen funcionando como ventana.
+- **Navegación con `#/`** en lugar de rutas de servidor: funciona igual en Vercel, en la app instalada (PWA) y en una futura app de escritorio (Tauri) sin configurar nada.
+- Las instrucciones viven en `src/help/guides.ts`: la tarjeta de Inicio, «Cómo se usa» y Ayuda leen de ahí.
+
+### Verificado (navegador, micrófono simulado)
+- Recorrí Inicio, Repertorio, Himnario, Servicios, Pistas, Banda, Grabaciones, Cuenta y Ayuda: ninguna enciende el micrófono ni el reconocimiento de voz. Al entrar al Escenario se encienden los dos (Práctica también lo pide, por diseño; no se midió).
+- Con una voz simulada que canta la escala de Sol: nota Sol4, 392 Hz, «Sol Mayor» y el campo armónico; al ir a Repertorio el menú sigue marcando «en vivo» y al volver la tonalidad sigue ahí.
+- «Cómo se usa» del Escenario y su recorrido; Inicio, menú «Más» y Escenario en el celular (375 px); `npm run build` pasa.
+- **No verificado**: secciones con cuenta real (Servicios, Banda, JAM) ni con micrófono real; la vista de la JAM para integrantes no cambió.
+
+```mermaid
+flowchart TB
+    APP[App.tsx] --> LP[LiveProvider<br/>micrófono · tono · canción · REC · JAM]
+    LP --> SH[Shell: menú por secciones]
+    SH --> INI[🏠 Inicio]
+    SH --> PRE[Preparar<br/>Repertorio · Himnario · Servicios · Pistas]
+    SH --> VIV[En vivo<br/>Escenario · Banda y JAM]
+    SH --> ENS[Ensayar<br/>Práctica · Grabaciones]
+    SH --> SIS[Cuenta y ajustes · Ayuda]
+    G[help/guides.ts] -.-> INI
+    G -.-> HB[«Cómo se usa» de cada sección]
+    G -.-> SIS
+```

@@ -152,7 +152,7 @@ function EngineStatus({ health }: { health: Health | null | undefined }) {
           Separar canciones de YouTube solo funciona en la <b>computadora</b> donde está instalado el motor de pistas. Las pistas que separes ahí se guardan en esa computadora y, por ahora, <b>no se
           pasan al celular</b>.
         </p>
-        <p className="muted-text">El resto de la app (tono, acordes, letra, banda, biblioteca y práctica con puntaje) sí funciona aquí.</p>
+        <p className="muted-text">El resto de la app (tono, acordes, letra, himnario, banda, repertorio y práctica con puntaje) sí funciona aquí.</p>
       </div>
     );
   }
@@ -830,7 +830,7 @@ function SheetTab({ track, onSaved }: { track: StoredTrack; onSaved(sheet: strin
           className="cta"
           onClick={() =>
             void save(text).then(() => {
-              setMsg('Guardado. También está en Biblioteca → Canciones y en 🎮 Práctica.');
+              setMsg('Guardado. También está en 🎵 Repertorio y en 🎮 Práctica.');
             })
           }
         >

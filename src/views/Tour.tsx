@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /**
- * Recorrido de bienvenida: ilumina cada parte de la app y explica para qué
- * sirve. Se muestra solo la primera vez (se recuerda en este dispositivo) y
- * se puede repetir con el botón «?» de la barra superior.
+ * Recorridos guiados: ilumina cada parte de la app y explica para qué sirve.
+ * El general se muestra solo la primera vez (se recuerda en este dispositivo)
+ * y se repite desde Ayuda; el del Escenario se abre desde su «Cómo se usa».
  */
 
 const DONE_KEY = 'lsa.tour.done';
@@ -33,13 +33,55 @@ interface Step {
   tips?: string[];
 }
 
-const STEPS: Step[] = [
+/** Recorrido general: cómo está ordenada la app. */
+export const APP_STEPS: Step[] = [
   {
     emoji: '👋',
     title: 'Bienvenido a Live Stage Assistant',
-    body: 'Tu asistente para cantar y tocar en vivo: escucha lo que suena y te muestra el tono, los acordes y la letra. Te enseño todo en un minuto.',
-    tips: ['El navegador te pedirá permiso para usar el micrófono: acéptalo, la app lo necesita para escucharte.'],
+    body: 'Tu asistente para el ministerio de alabanza: tono y acordes en vivo, letras, himnario, pistas y la banda conectada. Todo está ordenado por secciones; te lo enseño en un minuto.',
   },
+  {
+    target: '[data-tour="grp-preparar"]',
+    emoji: '📋',
+    title: 'Preparar',
+    body: 'Antes del servicio: tu repertorio, el himnario, la lista de cada servicio y las pistas separadas por instrumento.',
+  },
+  {
+    target: '[data-tour="grp-envivo"]',
+    emoji: '🎤',
+    title: 'En vivo',
+    body: 'Durante el servicio: el Escenario escucha a la voz principal y muestra el tono, los acordes y la letra. Con Banda y JAM, cada integrante lo ve en su pantalla.',
+    tips: ['El micrófono se enciende al entrar al Escenario y sigue escuchando aunque cambies de sección.'],
+  },
+  {
+    target: '[data-tour="grp-ensayar"]',
+    emoji: '🎮',
+    title: 'Ensayar',
+    body: 'Practica tu instrumento sobre una pista con puntaje y escucha las grabaciones de cada servicio.',
+  },
+  {
+    target: '[data-tour="help"]',
+    emoji: '❔',
+    title: 'Cómo se usa',
+    body: 'Cada sección tiene este botón con los pasos, consejos y qué hacer si algo no funciona.',
+  },
+  {
+    target: '[data-tour="nav-cuenta"]',
+    emoji: '👤',
+    title: 'Cuenta y ajustes',
+    body: 'Sin cuenta todo funciona y se guarda en este dispositivo. Con cuenta se sincroniza y puedes usar Banda, Servicios y la JAM.',
+    tips: ['Aquí también mides tu rango vocal e instalas la app.'],
+  },
+  {
+    emoji: '🙌',
+    title: '¡Listo!',
+    body: 'Empieza por el Escenario o por la sección que necesites.',
+    tips: ['Puedes repetir este recorrido cuando quieras desde Ayuda.'],
+  },
+];
+
+/** Recorrido del Escenario: cada parte de la pantalla en vivo. */
+export const STAGE_STEPS: Step[] = [
   {
     target: '[data-tour="hero"]',
     emoji: '🎤',
@@ -78,41 +120,7 @@ const STEPS: Step[] = [
     target: '[data-tour="rec"]',
     emoji: '⏺',
     title: 'Grabar en vivo',
-    body: 'Graba el ensayo o el servicio con un toque. La grabación se guarda en tu dispositivo, con una marca en cada canción.',
-  },
-  {
-    target: '[data-tour="band"]',
-    emoji: '👥',
-    title: 'Banda',
-    body: 'Crea tu ministerio e invita a los integrantes: arma servicios y ensayos, comparte la bóveda de cifrados y dirige un JAM donde todos ven el mismo tono y las señales (coro, puente, final…).',
-    tips: ['Necesita una cuenta gratuita.'],
-  },
-  {
-    target: '[data-tour="library"]',
-    emoji: '📚',
-    title: 'Biblioteca',
-    body: 'Todo lo que has cantado queda aquí: canciones con el tono en que las cantaste, medleys y sesiones para repetir, y tus grabaciones.',
-  },
-  {
-    target: '[data-tour="practice"]',
-    emoji: '🎮',
-    title: 'Práctica',
-    body: 'Toca tu bajo sobre una pista (norteña, cumbia, rock…) al estilo Guitar Hero: la app escucha cada nota, te da puntaje y graba tu toma.',
-    tips: ['Necesita una canción con acordes en tu biblioteca o en la bóveda.'],
-  },
-  {
-    target: '[data-tour="stems"]',
-    emoji: '🎚',
-    title: 'Pistas',
-    body: 'Pega un enlace de YouTube y la app separa voz, batería, bajo y demás, detecta acordes y notas, y te deja practicar sobre la grabación original silenciando tu instrumento.',
-    tips: ['Solo en computadora: usa un programa («motor de pistas») instalado en tu PC. En el celular todavía no está disponible.'],
-  },
-  {
-    target: '[data-tour="account"]',
-    emoji: '👤',
-    title: 'Cuenta',
-    body: 'Sin cuenta todo funciona y se guarda en este dispositivo. Con cuenta, tus canciones y sesiones se sincronizan entre tus dispositivos.',
-    tips: ['Aquí también mides tu rango vocal e instalas la app en tu pantalla de inicio.'],
+    body: 'Graba el ensayo o el servicio con un toque. La grabación se guarda en tu dispositivo, con una marca en cada canción (en Ensayar → Grabaciones).',
   },
   {
     target: '[data-tour="controls"]',
@@ -124,7 +132,6 @@ const STEPS: Step[] = [
     emoji: '🙌',
     title: '¡Listo!',
     body: 'Empieza a cantar y la app hace el resto.',
-    tips: ['Puedes repetir este recorrido cuando quieras con el botón «?» de la barra superior.'],
   },
 ];
 
@@ -135,7 +142,8 @@ interface Box {
   height: number;
 }
 
-export function Tour({ onClose }: { onClose(): void }) {
+export function Tour({ onClose, steps = APP_STEPS }: { onClose(): void; steps?: Step[] }) {
+  const STEPS = steps;
   const [i, setI] = useState(0);
   const [box, setBox] = useState<Box | null>(null);
   const [cardPos, setCardPos] = useState<{ top: number; left: number } | null>(null);
@@ -143,9 +151,9 @@ export function Tour({ onClose }: { onClose(): void }) {
   const step = STEPS[i];
 
   const finish = useCallback(() => {
-    markDone();
+    if (steps === APP_STEPS) markDone();
     onClose();
-  }, [onClose]);
+  }, [onClose, steps]);
 
   // Medir el elemento iluminado (y volver a medir si cambia la pantalla)
   useLayoutEffect(() => {
@@ -208,7 +216,7 @@ export function Tour({ onClose }: { onClose(): void }) {
     };
     window.addEventListener('keydown', h, true);
     return () => window.removeEventListener('keydown', h, true);
-  }, [i, finish]);
+  }, [i, finish, STEPS.length]);
 
   const last = i === STEPS.length - 1;
   return (
@@ -246,7 +254,7 @@ export function Tour({ onClose }: { onClose(): void }) {
             </button>
           ) : null}
           <button className="cta" onClick={() => (last ? finish() : setI(i + 1))} autoFocus>
-            {last ? '¡Empezar!' : i === 0 ? 'Ver el recorrido →' : 'Siguiente →'}
+            {last ? '¡Empezar!' : i === 0 && !step.target ? 'Ver el recorrido →' : 'Siguiente →'}
           </button>
         </div>
       </div>

@@ -68,7 +68,7 @@ export function NewSongEditor({
       <div className="sheet-editor" onClick={(e) => e.stopPropagation()}>
         <div className="se-head">
           <div>
-            <div className="eyebrow">Biblioteca</div>
+            <div className="eyebrow">Repertorio</div>
             <div className="se-title">Crear mi canción</div>
           </div>
           <button className="ctl icon" onClick={onClose} title="Cerrar">
@@ -120,7 +120,7 @@ export function NewSongEditor({
             📄 Subir archivo de texto
           </button>
           <button className="cta" onClick={save} disabled={!canSave} title={canSave ? '' : 'Pon título y letra'}>
-            Guardar en mi biblioteca
+            Guardar en mi repertorio
           </button>
         </div>
       </div>

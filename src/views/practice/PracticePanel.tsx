@@ -112,7 +112,7 @@ export function PracticePanel({
     setError(null);
     const stream = getStream();
     if (!stream) {
-      setError('No hay micrófono/interfaz activo. Cierra este panel, elige tu interfaz en el selector 🎤 de arriba y permite el acceso.');
+      setError('No hay micrófono/interfaz activo. Elige tu interfaz en el selector 🎤 de arriba (junto al título) y permite el acceso al micrófono.');
       return;
     }
     if (!song) return;
@@ -207,7 +207,7 @@ export function PracticePanel({
       ) : !songs.length ? (
         <div className="empty">
           <p>Para practicar necesitas una canción con acordes.</p>
-          <p>Sube un cifrado a la bóveda de tu banda (👥 Banda → Bóveda) o a tu biblioteca personal.</p>
+          <p>Sube un cifrado a la bóveda de tu banda (👥 Banda y JAM → Bóveda) o crea la canción en 🎵 Repertorio.</p>
         </div>
       ) : (
         <div className="practice-setup">
@@ -569,7 +569,7 @@ function ResultsView({
         <div className="acard">
           <h3>🎧 Tu toma (con la pista)</h3>
           <audio src={url} controls />
-          <small className="muted-text">También queda guardada en Biblioteca → Grabaciones.</small>
+          <small className="muted-text">También queda guardada en ⏺ Grabaciones.</small>
         </div>
       ) : null}
       <div className="row-btns">

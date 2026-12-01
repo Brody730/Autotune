@@ -11,10 +11,13 @@ export function AccountPanel({
   notation,
   liveMidi,
   onClose,
+  onNeedMic,
 }: {
   notation: Notation;
   liveMidi: number | null;
   onClose(): void;
+  /** Abre el micrófono (ya no se abre solo al cargar la app). */
+  onNeedMic?(): void;
 }) {
   const { user } = useAuth();
   const sync = useSyncState();
@@ -102,7 +105,7 @@ export function AccountPanel({
         {/* ── Rango vocal ────────────── */}
         <section className="acard">
           <h3>Mi rango vocal</h3>
-          <p className="muted-text">Con tu rango, la biblioteca te sugiere en qué tono cantar cada canción.</p>
+          <p className="muted-text">Con tu rango, el Repertorio te sugiere en qué tono cantar cada canción.</p>
           <div className="range-show">
             <span>
               <small>Grave</small>
@@ -117,7 +120,13 @@ export function AccountPanel({
           {testing ? (
             <RangeTest notation={notation} liveMidi={liveMidi} onDone={() => setTesting(false)} />
           ) : (
-            <button className="cta" onClick={() => setTesting(true)}>
+            <button
+              className="cta"
+              onClick={() => {
+                onNeedMic?.();
+                setTesting(true);
+              }}
+            >
               🎤 {profile.vocalLow === null ? 'Medir mi rango' : 'Volver a medir'}
             </button>
           )}

@@ -12,17 +12,34 @@ import {
 } from '../lib/recordings';
 import { KeyRef, SessionRecord, store, useStore } from '../lib/store';
 import { NewSongEditor } from './NewSong';
+import { usePanelEmbedded } from './panelEmbed';
 import { baseKeyOf, SheetView, SongDetail } from './SongDetail';
 
 type Tab = 'songs' | 'medleys' | 'recordings';
 const mk = (k: KeyRef): MusicalKey => ({ ...k, confidence: 1 });
 
-export function LibraryPanel({ notation, onClose }: { notation: Notation; onClose(): void }) {
+const TAB_LABELS: [Tab, string][] = [
+  ['songs', '🎵 Canciones'],
+  ['medleys', '🔗 Medleys y sesiones'],
+  ['recordings', '⏺ Grabaciones'],
+];
+
+export function LibraryPanel({
+  notation,
+  onClose,
+  tabs = ['songs', 'medleys', 'recordings'],
+}: {
+  notation: Notation;
+  onClose(): void;
+  /** Pestañas que se muestran (Repertorio: canciones y medleys; Grabaciones: solo grabaciones). */
+  tabs?: Tab[];
+}) {
   const [tab, setTab] = useState<Tab>(() => {
     try {
-      return (localStorage.getItem('lsa.libtab') as Tab) || 'songs';
+      const saved = localStorage.getItem('lsa.libtab') as Tab;
+      return tabs.includes(saved) ? saved : tabs[0];
     } catch {
-      return 'songs';
+      return tabs[0];
     }
   });
   const [openSong, setOpenSong] = useState<string | null>(null);
@@ -40,20 +57,16 @@ export function LibraryPanel({ notation, onClose }: { notation: Notation; onClos
   };
 
   return (
-    <Panel title="Biblioteca" onClose={onClose}>
-      <div className="tabs">
-        {(
-          [
-            ['songs', '🎵 Canciones'],
-            ['medleys', '🔗 Medleys y sesiones'],
-            ['recordings', '⏺ Grabaciones'],
-          ] as [Tab, string][]
-        ).map(([t, l]) => (
-          <button key={t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
-            {l}
-          </button>
-        ))}
-      </div>
+    <Panel title={tabs.length === 1 && tabs[0] === 'recordings' ? 'Grabaciones' : 'Repertorio'} onClose={onClose}>
+      {tabs.length > 1 ? (
+        <div className="tabs">
+          {TAB_LABELS.filter(([t]) => tabs.includes(t)).map(([t, l]) => (
+            <button key={t} className={tab === t ? 'on' : ''} onClick={() => go(t)}>
+              {l}
+            </button>
+          ))}
+        </div>
+      ) : null}
       {openSong ? (
         <SongDetail songKey={openSong} notation={notation} onBack={() => setOpenSong(null)} />
       ) : openSession ? (
@@ -69,19 +82,38 @@ export function LibraryPanel({ notation, onClose }: { notation: Notation; onClos
   );
 }
 
-export function Panel({ title, onClose, children }: { title: string; onClose(): void; children: React.ReactNode }) {
+export function Panel({
+  title,
+  onClose,
+  children,
+  className,
+}: {
+  title: string;
+  onClose(): void;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  const embedded = usePanelEmbedded();
   useEffect(() => {
+    if (embedded) return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [onClose, embedded]);
+  if (embedded) {
+    return (
+      <div className={`panel-embedded ${className ?? ''}`} aria-label={title}>
+        <div className="panel-body">{children}</div>
+      </div>
+    );
+  }
   return (
     <div className="panel-wrap" role="dialog" aria-label={title}>
-      <div className="panel">
+      <div className={`panel ${className ?? ''}`}>
         <div className="panel-head">
           <h1>{title}</h1>
           <button className="ctl" onClick={onClose}>
-            ✕ Volver al escenario
+            ✕ Cerrar
           </button>
         </div>
         <div className="panel-body">{children}</div>
