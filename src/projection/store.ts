@@ -1,0 +1,279 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { DEFAULT_THEME, ProjItem, Slide, Theme } from './model';
+
+/**
+ * Estado de la proyección: el orden de elementos, el tema, qué diapositiva
+ * está en vivo y el modo (normal, negro, solo fondo, logo).
+ *
+ * La pantalla de salida (otra ventana, en el proyector) recibe todo por
+ * BroadcastChannel: funciona sin internet y sin servidor, en la misma compu.
+ */
+
+export type Mode = 'normal' | 'black' | 'clear' | 'logo';
+
+interface Persisted {
+  items: ProjItem[];
+  theme: Theme;
+  linesPerSlide: number;
+  logoText: string;
+  selected: string | null;
+}
+
+interface State extends Persisted {
+  live: { itemId: string; idx: number } | null;
+  mode: Mode;
+  bgImage: string | null;
+}
+
+/** Lo que recibe la pantalla de salida. */
+export interface OutputState {
+  slide: Slide | null;
+  footer: string;
+  theme: Theme;
+  mode: Mode;
+  logoText: string;
+  bgImage: string | null;
+}
+
+export type ChannelMsg =
+  | { type: 'state'; state: OutputState }
+  | { type: 'hello' }
+  | { type: 'ping' }
+  | { type: 'key'; key: 'next' | 'prev' };
+
+const KEY = 'lsa.proj';
+const BG_KEY = 'lsa.proj.bg';
+export const CHANNEL = 'lsa-proyeccion';
+
+function load(): State {
+  let p: Partial<Persisted> = {};
+  let bg: string | null = null;
+  try {
+    p = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Persisted>;
+    bg = localStorage.getItem(BG_KEY);
+  } catch {
+    /* noop */
+  }
+  return {
+    items: Array.isArray(p.items) ? p.items : [],
+    theme: { ...DEFAULT_THEME, ...(p.theme ?? {}) },
+    linesPerSlide: p.linesPerSlide ?? 4,
+    logoText: p.logoText ?? 'Bienvenidos',
+    selected: p.selected ?? null,
+    live: null,
+    mode: 'normal',
+    bgImage: bg,
+  };
+}
+
+let state: State = load();
+const listeners = new Set<() => void>();
+
+function persist() {
+  try {
+    const { items, theme, linesPerSlide, logoText, selected } = state;
+    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected }));
+  } catch {
+    /* sin espacio: se queda en memoria */
+  }
+}
+
+const channel: BroadcastChannel | null = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL) : null;
+
+export function footerFor(item: ProjItem | undefined, slide: Slide | null): string {
+  if (!item || !slide) return '';
+  if (item.type === 'bible') return `${slide.section} · ${item.subtitle}`;
+  if (item.type === 'text') return '';
+  return item.subtitle ? `${item.title} · ${item.subtitle}` : item.title;
+}
+
+export function outputState(s: State = state): OutputState {
+  const item = s.live ? s.items.find((i) => i.id === s.live!.itemId) : undefined;
+  const slide = item && s.live ? item.slides[s.live.idx] ?? null : null;
+  return { slide, footer: footerFor(item, slide), theme: s.theme, mode: s.mode, logoText: s.logoText, bgImage: s.bgImage };
+}
+
+/**
+ * Solo la pestaña que controla la proyección (abrió la sección Proyección o
+ * puso algo en vivo) le habla a la pantalla de salida. Así otra pestaña de la
+ * app, o la propia ventana del proyector, no la deja en blanco.
+ */
+let controlling = false;
+function broadcast() {
+  if (controlling) channel?.postMessage({ type: 'state', state: outputState() } satisfies ChannelMsg);
+}
+
+function set(patch: Partial<State>, opts: { save?: boolean } = {}) {
+  state = { ...state, ...patch };
+  if (opts.save !== false) persist();
+  listeners.forEach((l) => l());
+  broadcast();
+}
+
+// ── Conexión con la pantalla de salida ──
+let lastPing = 0;
+const pingListeners = new Set<() => void>();
+if (channel) {
+  channel.onmessage = (e: MessageEvent<ChannelMsg>) => {
+    const m = e.data;
+    if (m.type === 'hello') {
+      lastPing = Date.now();
+      pingListeners.forEach((l) => l());
+      broadcast();
+    } else if (m.type === 'ping') {
+      lastPing = Date.now();
+      pingListeners.forEach((l) => l());
+    } else if (m.type === 'key' && controlling) {
+      if (m.key === 'next') proj.next();
+      else proj.prev();
+    }
+  };
+}
+
+/** ¿Hay una pantalla de salida abierta? (avisa cada 2 s) */
+export function useOutputConnected(): boolean {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1500);
+    const l = () => setNow(Date.now());
+    pingListeners.add(l);
+    return () => {
+      window.clearInterval(id);
+      pingListeners.delete(l);
+    };
+  }, []);
+  return now - lastPing < 5000;
+}
+
+const findIdx = (id: string) => state.items.findIndex((i) => i.id === id);
+
+export const proj = {
+  get: () => state,
+  /** Esta pestaña pasa a controlar la pantalla de salida (y le manda lo que hay). */
+  takeControl() {
+    if (controlling) return;
+    controlling = true;
+    broadcast();
+  },
+  subscribe(l: () => void) {
+    listeners.add(l);
+    return () => {
+      listeners.delete(l);
+    };
+  },
+
+  addItem(item: ProjItem, select = true) {
+    set({ items: [...state.items, item], selected: select ? item.id : state.selected });
+  },
+  addItems(items: ProjItem[]) {
+    if (!items.length) return;
+    set({ items: [...state.items, ...items], selected: items[0].id });
+  },
+  updateItem(id: string, patch: Partial<ProjItem>) {
+    const items = state.items.map((i) => (i.id === id ? { ...i, ...patch } : i));
+    // Si la diapositiva en vivo ya no existe, quedarse en la última
+    let live = state.live;
+    if (live?.itemId === id) {
+      const it = items.find((i) => i.id === id)!;
+      live = it.slides.length ? { itemId: id, idx: Math.min(live.idx, it.slides.length - 1) } : null;
+    }
+    set({ items, live });
+  },
+  removeItem(id: string) {
+    const items = state.items.filter((i) => i.id !== id);
+    set({
+      items,
+      selected: state.selected === id ? items[0]?.id ?? null : state.selected,
+      live: state.live?.itemId === id ? null : state.live,
+    });
+  },
+  moveItem(id: string, dir: -1 | 1) {
+    const i = findIdx(id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= state.items.length) return;
+    const items = [...state.items];
+    [items[i], items[j]] = [items[j], items[i]];
+    set({ items });
+  },
+  select(id: string | null) {
+    set({ selected: id });
+  },
+  clearAll() {
+    set({ items: [], selected: null, live: null, mode: 'normal' });
+  },
+
+  goLive(itemId: string, idx: number) {
+    controlling = true;
+    set({ live: { itemId, idx }, selected: itemId, mode: 'normal' }, { save: true });
+  },
+  /** Siguiente diapositiva; al final de un elemento pasa al siguiente. */
+  next() {
+    const { live, items } = state;
+    if (!live) {
+      const first = items.find((i) => i.id === state.selected) ?? items[0];
+      if (first?.slides.length) proj.goLive(first.id, 0);
+      return;
+    }
+    const i = findIdx(live.itemId);
+    const it = items[i];
+    if (it && live.idx < it.slides.length - 1) return proj.goLive(it.id, live.idx + 1);
+    for (let k = i + 1; k < items.length; k++) if (items[k].slides.length) return proj.goLive(items[k].id, 0);
+  },
+  prev() {
+    const { live, items } = state;
+    if (!live) return;
+    const i = findIdx(live.itemId);
+    if (live.idx > 0) return proj.goLive(live.itemId, live.idx - 1);
+    for (let k = i - 1; k >= 0; k--) if (items[k].slides.length) return proj.goLive(items[k].id, items[k].slides.length - 1);
+  },
+  /** Negro / solo fondo / logo: al pulsar otra vez se vuelve a la diapositiva. */
+  toggleMode(m: Exclude<Mode, 'normal'>) {
+    set({ mode: state.mode === m ? 'normal' : m }, { save: false });
+  },
+  setMode(m: Mode) {
+    set({ mode: m }, { save: false });
+  },
+  setTheme(patch: Partial<Theme>) {
+    set({ theme: { ...state.theme, ...patch } });
+  },
+  setBgImage(dataUrl: string | null): boolean {
+    try {
+      if (dataUrl) localStorage.setItem(BG_KEY, dataUrl);
+      else localStorage.removeItem(BG_KEY);
+    } catch {
+      return false;
+    }
+    set({ bgImage: dataUrl, theme: { ...state.theme, bg: dataUrl ? 'image' : state.theme.bg === 'image' ? 'navy' : state.theme.bg } });
+    return true;
+  },
+  setLinesPerSlide(n: number) {
+    set({ linesPerSlide: n });
+  },
+  setLogoText(t: string) {
+    set({ logoText: t });
+  },
+
+  /** Guardar el orden en un archivo (para abrirlo en otra compu). */
+  exportOrder(): Blob {
+    const { items, theme, logoText } = state;
+    return new Blob([JSON.stringify({ format: 'lsa-proyeccion', v: 1, items, theme, logoText }, null, 1)], { type: 'application/json' });
+  },
+  importOrder(text: string, replace: boolean) {
+    const d = JSON.parse(text) as { format?: string; items?: ProjItem[]; theme?: Theme; logoText?: string };
+    if (d.format !== 'lsa-proyeccion' || !Array.isArray(d.items)) throw new Error('Ese archivo no es un orden de proyección de esta app.');
+    const items = d.items
+      .filter((i) => i && Array.isArray(i.slides))
+      .map((i) => ({ ...i, id: `${i.id}-${Math.random().toString(36).slice(2, 6)}` }));
+    set({
+      items: replace ? items : [...state.items, ...items],
+      selected: items[0]?.id ?? state.selected,
+      live: replace ? null : state.live,
+      theme: d.theme ? { ...DEFAULT_THEME, ...d.theme, bg: d.theme.bg === 'image' && !state.bgImage ? 'navy' : d.theme.bg } : state.theme,
+      logoText: d.logoText ?? state.logoText,
+    });
+  },
+};
+
+export function useProj<T>(sel: (s: State) => T): T {
+  return useSyncExternalStore(proj.subscribe, () => sel(state));
+}

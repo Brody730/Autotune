@@ -2,6 +2,9 @@ import { lazy, ReactNode, Suspense, useEffect, useState } from 'react';
 import { roleById } from '../band/roles';
 import { GUIDES } from '../help/guides';
 import { HymnalPanel } from '../hymnal/HymnalPanel';
+import { Hymn } from '../hymnal/model';
+import { songSlides, uid } from '../projection/model';
+import { proj } from '../projection/store';
 import { DONATE_URL } from '../lib/config';
 import { fmtDuration } from '../lib/recordings';
 import { useLive, useLiveStatus } from '../live/LiveProvider';
@@ -22,8 +25,22 @@ import { GROUPS, go, SectionId, sectionById, SECTIONS, useSection } from './sect
 const PracticePanel = lazy(() => import('../views/practice/PracticePanel').then((m) => ({ default: m.PracticePanel })));
 const StemsPanel = lazy(() => import('../views/stems/StemsPanel').then((m) => ({ default: m.StemsPanel })));
 const BiblePanel = lazy(() => import('../views/bible/BiblePanel'));
+const ProjectionPanel = lazy(() => import('../views/projection/ProjectionPanel'));
 
 const toHome = () => go('inicio');
+
+/** Himnario → Proyección: agrega el himno al orden (con el coro después de cada estrofa). */
+const projectHymn = (h: Hymn) => {
+  proj.addItem({
+    id: uid(),
+    type: 'hymn',
+    title: `${h.num}. ${h.title}`,
+    subtitle: 'Himnos de Gloria y Triunfo',
+    slides: songSlides(h.text, proj.get().linesPerSlide),
+    source: h.text,
+  });
+  go('proyeccion');
+};
 
 /**
  * Armazón de la app: menú por secciones (a la izquierda en la compu, abajo
@@ -72,10 +89,13 @@ export function Shell() {
       content = <LibraryPanel key="grabaciones" notation={s.notation} onClose={toHome} tabs={['recordings']} />;
       break;
     case 'himnario':
-      content = <HymnalPanel onClose={toHome} onStage={s.sendHymnToStage} />;
+      content = <HymnalPanel onClose={toHome} onStage={s.sendHymnToStage} onProject={projectHymn} />;
       break;
     case 'biblia':
       content = <BiblePanel />;
+      break;
+    case 'proyeccion':
+      content = <ProjectionPanel />;
       break;
     case 'servicios':
     case 'banda':

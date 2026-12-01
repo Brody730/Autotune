@@ -98,7 +98,7 @@ export const GUIDES: Record<SectionId, Guide> = {
       '◀ ▶ o las flechas ← → del teclado cambian de capítulo; con el botón del libro eliges libro y capítulo.',
       'A− / A+ cambian el tamaño de la letra (se guarda en este dispositivo).',
       'En Versiones puedes renombrar, borrar o guardar un respaldo .json para pasar una versión a otro dispositivo.',
-      'Pronto: mandar los versículos a la Proyección como diapositivas.',
+      '«📽 Proyectar» manda los versículos elegidos al orden de Proyección como diapositivas.',
     ],
     needs: 'Importa solo versiones que tu iglesia tenga derecho a usar: RVR1960, NVI, NTV y LBLA tienen derechos de autor; la RV1909 es de dominio público.',
     problems: [
@@ -139,6 +139,31 @@ export const GUIDES: Record<SectionId, Guide> = {
       { q: 'Los acordes no son exactos', a: 'Son una estimación automática (mayores y menores, compás de 4/4). Puedes corregir el cifrado en la pestaña de cifrado.' },
     ],
     needs: 'Solo en computadora con el Motor de pistas instalado.',
+  },
+
+  proyeccion: {
+    summary: 'Letras, versículos y avisos en el proyector, como en OpenLP.',
+    what: 'Arma el orden del servicio con canciones, himnos, pasajes de la Biblia y avisos. Cada elemento se convierte en diapositivas que puedes editar. Abre la pantalla del proyector (otra ventana) y con un clic pones cada diapositiva en vivo.',
+    steps: [
+      'Conecta el proyector o la TV a la compu (como segunda pantalla) y pulsa «🖥 Abrir pantalla del proyector». En Chrome y Edge se abre directo en esa pantalla; si no, arrástrala allá y pulsa F para pantalla completa.',
+      'Agrega al orden: «＋ Canción / himno» (de tu Repertorio, la bóveda o el Himnario), «＋ Biblia» (escribe la cita), «＋ Aviso» o «⛪ Desde un servicio» para traer la lista de tu banda.',
+      'Elige un elemento del orden y haz clic en una diapositiva para ponerla en vivo. Después avanza con → o Espacio (o un pedal) y regresa con ←.',
+      'Negro (B), Solo fondo (T) y Logo (L) tapan el texto cuando hace falta; al pulsarlos otra vez vuelve la diapositiva.',
+      '«🎨 Tema» cambia el fondo (colores o una imagen tuya), la letra, el tamaño y si va el título o la cita al pie.',
+    ],
+    tips: [
+      '✎ edita las diapositivas como texto: cada bloque separado por un renglón en blanco es una diapositiva y [Coro] nombra la sección.',
+      'En las canciones con el coro escrito una sola vez, el coro se repite solo después de cada estrofa.',
+      'Desde el Himnario («📽 Proyectar») y la Biblia (selecciona versículos → «📽 Proyectar») también se agregan al orden.',
+      '«⤓ PowerPoint» y «🖨 PDF / Imprimir» exportan todo el orden; «⤓ OpenLyrics» exporta una canción para OpenLP.',
+      '«💾 Guardar orden» guarda el servicio en un archivo para abrirlo en otra compu.',
+    ],
+    problems: [
+      { q: 'No se abre la pantalla del proyector', a: 'El navegador bloqueó la ventana emergente: permite las ventanas emergentes para esta página (icono en la barra de direcciones) y vuelve a pulsar el botón.' },
+      { q: 'La pantalla se abrió en la compu y no en el proyector', a: 'Arrástrala a la otra pantalla y pulsa F. En Chrome/Edge, si te pregunta por «administrar ventanas en todas tus pantallas», acepta para que se abra sola allá la próxima vez.' },
+      { q: 'Dice «Sin pantalla de salida»', a: 'La pantalla del proyector tiene que estar abierta en el mismo navegador y en la misma compu.' },
+    ],
+    needs: 'Funciona sin internet. La pantalla del proyector se abre en la misma compu (otra ventana).',
   },
 
   banda: {

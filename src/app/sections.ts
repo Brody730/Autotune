@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 export type SectionId =
   | 'inicio'
   | 'escenario'
+  | 'proyeccion'
   | 'repertorio'
   | 'himnario'
   | 'biblia'
@@ -37,6 +38,7 @@ export const SECTIONS: SectionDef[] = [
   { id: 'servicios', label: 'Servicios', icon: '⛪', group: 'preparar' },
   { id: 'pistas', label: 'Pistas', icon: '🎚', group: 'preparar' },
   { id: 'escenario', label: 'Escenario', icon: '🎤', group: 'envivo' },
+  { id: 'proyeccion', label: 'Proyección', icon: '📽', group: 'envivo' },
   { id: 'banda', label: 'Banda y JAM', icon: '👥', group: 'envivo' },
   { id: 'practica', label: 'Práctica', icon: '🎮', group: 'ensayar' },
   { id: 'grabaciones', label: 'Grabaciones', icon: '⏺', group: 'ensayar' },

@@ -622,3 +622,66 @@ flowchart LR
     IDB --> FIND[Buscar palabras]
     Q[«1 Co 13:4-7»] --> REF[reference.ts] --> READ
 ```
+
+---
+
+## 2026-12-01 — Fase 3: 📽 Proyección (tipo OpenLP)
+
+### Qué se agregó
+- Sección **Proyección** en *En vivo*, con su «Cómo se usa».
+- **Orden del servicio** con canciones (Repertorio, bóveda de la banda), himnos (Himnario), pasajes de la Biblia (con cita: «Juan 3:16-18», «Salmo 23») y avisos (texto libre). También **«⛪ Desde un servicio»** trae las canciones de un servicio de la banda. Se reordena con ↑ ↓, se guarda en un archivo («💾 Guardar orden») y se abre en otra compu.
+- **Diapositivas automáticas**:
+  - Canciones por sección, sin acordes, con 2 a 8 renglones por diapositiva. Si el coro está escrito una sola vez, se repite después de cada estrofa.
+  - Pasajes bíblicos repartidos en diapositivas de ~260 letras, con la cita y la versión al pie.
+  - Avisos: un renglón en blanco separa diapositivas.
+- **Editor**: las diapositivas se editan como texto (bloques separados por un renglón en blanco; `[Coro]` nombra la sección) y se pueden volver a armar desde la canción.
+- **En vivo**: un clic en una diapositiva la pone en vivo. Anterior / Siguiente pasan de un elemento al siguiente; hay vista de «Sigue» y los modos **Negro**, **Solo fondo** y **Logo** (texto de bienvenida). Teclado: → / Espacio, ←, B, T, L, Esc.
+- **Pantalla del proyector** (`#/salida`): otra ventana que solo muestra la diapositiva.
+  - En Chrome y Edge se intenta mover sola a la segunda pantalla.
+  - F o doble clic la ponen en pantalla completa y el cursor se esconde.
+  - Las flechas en esa ventana también avanzan.
+  - La pantalla de control muestra si está conectada.
+- **Tema**: fondos (negro, azul noche, vino, bosque, amanecer o una imagen propia, que se reduce a 1920 px, con control de oscurecido), letra (moderna, clásica, escenario), color, tamaño, alineación, mayúsculas, sombra, título/cita al pie y 16:9 o 4:3.
+- **Exportar**:
+  - **PowerPoint** (.pptx) con el tema.
+  - **PDF / Imprimir** (una diapositiva por página).
+  - **OpenLyrics** (.xml) por canción, para importarla en OpenLP, con su orden de versos (v1 c1 v2 c1…).
+- **Atajos**: «📽 Proyectar» en el visor del Himnario y en la selección de versículos de la Biblia.
+
+### Decisiones técnicas
+- **El orden de proyección vive en el dispositivo** (`localStorage`), como el «servicio» de OpenLP. El esquema de servicios de la banda en Supabase no cambió (sigue siendo solo canciones). Las lecturas y los avisos se agregan aquí.
+- **Ventana del proyector por BroadcastChannel**: sin servidor y sin internet. Solo la pestaña que abrió Proyección (o puso algo en vivo) manda a la pantalla de salida, para que otra pestaña de la app no la deje en blanco.
+- **`SlideView` es una sola vista** para miniaturas, en vivo, impresión y proyector. El tamaño de letra se calcula en proporción a la altura (contando los renglones que se parten) y luego se ajusta midiendo, así se ve igual en todas.
+- **PowerPoint con `pptxgenjs` 4.0.1** (versión fija). Se carga solo al exportar (≈127 kB comprimido) y la PWA lo guarda para exportar sin internet.
+- **PDF por impresión del navegador**, con página de 297 × 167 mm (16:9).
+
+### Archivos
+- Nuevos: `src/projection/{model,store,export}.ts`, `src/projection/SlideView.tsx`, `src/views/projection/{ProjectionPanel,OutputWindow}.tsx`, `src/views/projection/projection.css`.
+- Modificados: `src/App.tsx` (ruta `#/salida`), `src/app/{sections.ts,Shell.tsx}`, `src/help/guides.ts`, `src/views/home/HomeView.tsx`, `src/views/bible/BiblePanel.tsx`, `src/hymnal/{HymnalPanel,HymnViewer}.tsx`, `package.json` (`pptxgenjs`).
+
+### Verificado (navegador)
+- **Himno de prueba** con el coro escrito una vez: sale Estrofa 1 → Coro → Estrofa 2 → Coro → Estrofa 3 → Coro. Con 2 renglones por diapositiva salen 9. El editor ida y vuelta da las mismas diapositivas.
+- **Agregar al orden**: canción del Repertorio, «Salmo 23:1-4» (2 diapositivas), un aviso (2) y, desde la Biblia, «Ro 8:28-31» (3).
+- **Pantalla de salida en otra pestaña**:
+  - Recibe la diapositiva en vivo con su pie.
+  - Las flechas en esa pestaña avanzan y pasan de la canción al salmo.
+  - El control marca «● Pantalla conectada».
+- **Modos y tema**: negro con B y vuelta con B; tema vino + clásica + mayúsculas en la vista previa.
+- **PowerPoint**: se descarga desde la app. Un .pptx generado con el mismo código tiene 5 diapositivas con su texto (65 y 56 pt) y el pie.
+- **OpenLyrics**: verseOrder `v1 c1 v2 c1 v3 c1` sin repetir el texto del coro.
+- **Impresión**: 8 páginas con el tema (sin abrir el diálogo).
+- **Celular** (375 px); `npm run build` pasa.
+- **No verificado**:
+  - Con un proyector o segunda pantalla real (mover la ventana con el permiso de «administrar ventanas»).
+  - Abrir el .pptx en PowerPoint/LibreOffice y el .xml en OpenLP.
+  - El PDF final en el diálogo de impresión.
+
+```mermaid
+flowchart LR
+    SRC[Repertorio · Bóveda · Himnario<br/>Biblia · Avisos · Servicio] --> GEN[Generadores<br/>songSlides · bibleSlides · textSlides]
+    GEN --> ORD[(Orden de proyección<br/>localStorage)]
+    ORD --> CTL[Control: orden · diapositivas · en vivo]
+    CTL -- BroadcastChannel --> OUT[🖥 Pantalla del proyector<br/>#/salida]
+    OUT -- teclas → ← --> CTL
+    ORD --> EXP[PowerPoint · PDF · OpenLyrics · .json]
+```

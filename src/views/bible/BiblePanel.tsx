@@ -4,6 +4,9 @@ import { decodeBibleFile, FORMAT_NAMES, parseBible, ParseResult } from '../../bi
 import { BibleRef, formatRef, parseReference, versesInChapter } from '../../bible/reference';
 import { highlight, Hit, searchWords } from '../../bible/search';
 import { BibleMeta, BUILTIN, deleteBible, exportPack, getChapter, installBuiltin, saveBible, updateBible, useBibles } from '../../bible/store';
+import { go as goSection } from '../../app/sections';
+import { bibleSlides, uid } from '../../projection/model';
+import { proj } from '../../projection/store';
 import './bible.css';
 
 /**
@@ -439,6 +442,23 @@ function Reader({
           </b>
           <button className="cta" onClick={() => void copySel()}>
             Copiar
+          </button>
+          <button
+            className="ctl"
+            onClick={() => {
+              if (!verses || !bookMeta) return;
+              proj.addItem({
+                id: uid(),
+                type: 'bible',
+                title: refLabel,
+                subtitle: bible.abbr || bible.name,
+                slides: bibleSlides(bookMeta.name, chapter, sel.map((v) => ({ v, t: verses[v - 1] ?? '' })).filter((x) => x.t)),
+              });
+              goSection('proyeccion');
+            }}
+            title="Agregar estos versículos al orden de Proyección"
+          >
+            📽 Proyectar
           </button>
           <button className="ctl small" onClick={() => setSel([])}>
             Quitar selección

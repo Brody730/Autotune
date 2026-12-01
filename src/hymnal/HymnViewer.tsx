@@ -16,6 +16,7 @@ export function HymnViewer({
   onClose,
   onEdit,
   onStage,
+  onProject,
 }: {
   hymn: Hymn;
   /** Orden para ← / → (lista del culto, favoritos o todos). */
@@ -25,6 +26,7 @@ export function HymnViewer({
   onEdit(): void;
   /** Mandar al escenario de AutoTune (tono en vivo + letra que sigue al cantante). */
   onStage?(h: Hymn): void;
+  onProject?(h: Hymn): void;
 }) {
   const st = useHymns((d) => d.settings);
   const favs = useHymns((d) => d.favorites);
@@ -314,6 +316,11 @@ export function HymnViewer({
             {onStage ? (
               <button className="ctl small" onClick={() => onStage(hymn)} title="Abrir en el escenario: tono en vivo y letra que sigue al cantante">
                 🎤 Escenario
+              </button>
+            ) : null}
+            {onProject ? (
+              <button className="ctl small" onClick={() => onProject(hymn)} title="Agregar al orden de Proyección (diapositivas para el proyector)">
+                📽 Proyectar
               </button>
             ) : null}
           </div>

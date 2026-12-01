@@ -12,7 +12,7 @@ type Tab = 'all' | 'ready' | 'favs' | 'set';
 
 const ALL = Array.from({ length: HYMN_COUNT }, (_, i) => i + 1);
 
-export function HymnalPanel({ onClose, onStage }: { onClose(): void; onStage?(h: Hymn): void }) {
+export function HymnalPanel({ onClose, onStage, onProject }: { onClose(): void; onStage?(h: Hymn): void; onProject?(h: Hymn): void }) {
   const hymns = useHymns((d) => d.hymns);
   const favs = useHymns((d) => d.favorites);
   const setlist = useHymns((d) => d.setlist);
@@ -187,6 +187,7 @@ export function HymnalPanel({ onClose, onStage }: { onClose(): void; onStage?(h:
             setOpen(null);
           }}
           onStage={onStage}
+          onProject={onProject}
         />
       ) : null}
       {editing !== null ? (
