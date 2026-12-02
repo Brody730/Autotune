@@ -215,3 +215,103 @@
     justify-content: flex-end;
   }
 }
+
+.ly-markers {
+  gap: 6px;
+}
+.ly-chip {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid rgba(89, 208, 255, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+  font-size: 0.8rem;
+}
+.ly-chip button {
+  border: 0;
+  background: transparent;
+  color: var(--cyan);
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.ly-chip button + button {
+  color: var(--muted);
+  padding-left: 2px;
+}
+
+/* Paquete multitrack */
+.xp-audio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.xp-audio label,
+.xp-check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+}
+.xp-audio label.on {
+  border-color: rgba(255, 176, 46, 0.6);
+  background: var(--amber-soft);
+}
+.xp-audio span,
+.xp-check span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.xp-audio small,
+.xp-check small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.xp-check.off {
+  opacity: 0.5;
+  cursor: default;
+}
+.xp-audio input,
+.xp-check input {
+  margin-top: 3px;
+  accent-color: var(--amber);
+}
+
+/* Importar multitrack */
+.mt-files {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+.mt-files td {
+  padding: 4px 6px;
+  border-top: 1px solid var(--line);
+}
+.mt-files select,
+.mt-files input {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  padding: 0 8px;
+  width: 100%;
+}
+.mt-name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+}
+@media (max-width: 600px) {
+  .xp-audio {
+    grid-template-columns: 1fr;
+  }
+  .mt-name {
+    max-width: 110px;
+  }
+}

@@ -486,6 +486,13 @@
     size: 297mm 167mm;
     margin: 0;
   }
+  @page slide43 {
+    size: 297mm 223mm;
+    margin: 0;
+  }
+  body.printing-slides .print-slides.r43 .print-slide {
+    page: slide43;
+  }
   body.printing-slides #root {
     display: none !important;
   }

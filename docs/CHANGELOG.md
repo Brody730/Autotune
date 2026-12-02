@@ -765,3 +765,110 @@ sequenceDiagram
         S-->>O: BroadcastChannel
     end
 ```
+
+---
+
+## 2026-12-01 — Fase 5: 📦 Paquete multitrack, 📂 multitrack propio y 🤖 letra alineada por el motor (+ revisión)
+
+### Revisión de lo anterior
+- **Inicio**: «En camino» todavía anunciaba «Letra sincronizada» (ya hecha). Ahora muestra Spotify y la app para la compu.
+- **Imprimir diapositivas en 4:3**: la página era 16:9 y cada diapositiva se partía en dos hojas. Ahora usa una página con nombre de 297 × 223 mm.
+- **README**: describe la app por secciones (ya no solo «MVP»).
+- **Revisión general**: se recorrieron todas las secciones buscando errores en la consola (ninguno). En producción se comprobó que se sirven `biblias/rv1909.json` (1.28 MB comprimido) y los archivos del motor.
+
+### Pendientes de la Fase 4 que se cerraron
+- **Partes instrumentales**: «＋ Intro / Interludio / Solo / Final» en la letra.
+  - El karaoke muestra «🎸 Interludio» y lo que sigue.
+  - Con «Seguir la pista», el proyector pasa a **solo fondo** durante esas partes.
+  - En el paquete salen como marcas.
+- **Tiempos por palabra** (`SyncLine.w`):
+  - El karaoke los usa cuando existen; si no, sigue la aproximación.
+  - Se conservan al mover tiempos (±) y al editar el texto de renglones que no cambiaron.
+
+### 📦 Paquete multitrack (en el navegador, sin el motor)
+ZIP con:
+- `pistas/`: cada pista como está guardada (MP3, o el formato original si es importada) o en **WAV**. Todas empiezan en el segundo 0.
+- `pistas/00 Click.wav`: metrónomo con los pulsos detectados (o con el BPM indicado), con el tiempo fuerte más agudo. No se agrega si el multitrack ya trae su propio click.
+- `letra/`: `letra.lrc`, `letra-por-palabra.lrc` (LRC mejorado con `<mm:ss.xx>` por palabra), `letra.srt` y `letra.txt` con secciones.
+- `marcas-y-notas.mid`: MIDI tipo 1 con tempo, compás, marcas (secciones + instrumentales), letra (eventos *lyric*) y notas del bajo y la melodía transportadas.
+- `*.rpp`: proyecto de **REAPER** con cada archivo en su pista, el tempo y las marcas.
+- `diapositivas.pptx`: con el tema de la Proyección.
+- `cifrado.txt` y un **LEEME** con cómo abrirlo en REAPER, Ableton, Logic, Studio One y apps de secuencias.
+
+Todos los tiempos van en el tiempo de la pista exportada (con su tono y velocidad).
+
+### 📂 Importar un multitrack propio
+- Para pistas compradas (MultiTracks.com, Loop Community…) o grabadas: se eligen varios archivos (WAV, MP3, M4A, FLAC, OGG).
+- **Se adivina qué es cada uno** por su nombre: «Lead Vox» → Voz, «Bass» → Bajo, «EG1» → Guitarra, «Keys» → Piano; «Pad», «Click», «Coros»… se quedan con su nombre.
+- Se pueden cambiar; también se indica título, artista, BPM (para el click) y tono (o «No sé»).
+- Queda en el dispositivo y funciona sin el motor: mezclador, letra y karaoke, proyección y paquete.
+- **Límites (se avisan en pantalla)**: no se puede cambiar de tono ni de velocidad, y no hay ZIP del motor.
+
+### 🤖 Alinear la letra con el motor (motor 1.1.0)
+- Nuevo `POST /align` en `stem-server/server.py`, con `align_lyrics()` en `analyze.py`.
+- Usa el modelo **MMS_FA de torchaudio** (alineación forzada; incluido en torchaudio 2.1+, el instalador usa 2.5.1 en Windows y 2.5.1/2.2.2 en Mac).
+- **Cómo funciona**:
+  - Recibe la letra y la voz separada.
+  - Devuelve el inicio de cada renglón **y de cada palabra**.
+  - Quita acentos para el modelo («Señor» → «senor») y procesa la voz en tramos de 30 s.
+- La primera vez descarga el modelo (~1.2 GB) en `models/`.
+- `/health` avisa `features: ["align"]`.
+- **En la página**:
+  - Botón «🤖 Alinear con el motor» en «Letra y karaoke».
+  - Con un motor viejo dice «actualiza el motor».
+  - Con un multitrack importado manda la pista de voz.
+
+### Archivos
+- Nuevos:
+  - `src/stems/exportPack.ts` (WAV, click, MIDI, REAPER, LEEME, paquete)
+  - `src/stems/zip.ts` (ZIP sin comprimir, sin librerías)
+  - `src/stems/stems.ts` (nombres de pistas y adivinar por nombre)
+  - `src/views/stems/ExportPack.tsx`
+  - `src/views/stems/ImportMultitrack.tsx`
+- Modificados:
+  - `src/stems/{lyricSync,db,api}.ts`
+  - `src/views/stems/{StemsPanel,LyricsSync}.tsx`, `lyrics.css`
+  - `src/projection/export.ts` (`pptxBlob`)
+  - `src/views/home/HomeView.tsx`, `src/views/projection/projection.css`, `src/help/guides.ts`
+  - `stem-server/{server.py,analyze.py,README.md}`, `README.md`
+
+### Verificado
+- **Multitrack importado** (4 WAV sintéticos):
+  - Adivinó Voz, Bajo, «Pad» y «Click».
+  - Muestra «multitrack importado» y 90 BPM, y oculta el tono.
+  - Bloquea el cambio de tono y el ZIP del motor.
+- **Letra con secciones**: «Intro» en 0 s hace que el karaoke muestre «🎸 Intro» y lo que sigue.
+- **Paquete en WAV**: 13 archivos, todos con CRC correcto.
+  - El `.rpp` trae tempo 90, 4 marcas y 5 pistas.
+  - El LRC trae título y artista; el LRC por palabra, `<mm:ss.xx>`; el SRT, tiempos correctos.
+  - El MIDI trae 2 pistas (marcas y letra) a 480 ppq.
+- **Con Python**:
+  - Un ZIP generado con el mismo código pasa `zipfile.testzip()`.
+  - El click es un WAV válido de 44.1 kHz.
+  - El MIDI tiene sus marcas, letra y notas en el tick correcto (4 s = 2880 a 90 BPM).
+- **Motor**:
+  - `server.py` y `analyze.py` compilan con el entorno del motor (torch/torchaudio 2.5.1, MMS_FA disponible).
+  - `align_lyrics()` probado con un **modelo falso**: tramos de 30 s, cuadros → segundos y palabras sin letras.
+  - Motor corriendo: `/health` responde `1.1.0` y `features: ["align"]`; `/align` rechaza letra vacía, audio inválido, pista inexistente y orígenes no permitidos.
+  - La página muestra «🤖 Alinear con el motor» habilitado.
+- `npm run build` pasa.
+- **No verificado**:
+  - La alineación con el modelo real (requiere descargar ~1.2 GB).
+  - Abrir el `.rpp` en REAPER y el MIDI en Ableton.
+  - Un multitrack real grande.
+
+```mermaid
+flowchart LR
+    subgraph Fuentes
+      YT[🎚 Separada por el motor]
+      MT[📂 Multitrack propio]
+    end
+    YT --> TR[(Pista en el dispositivo<br/>IndexedDB)]
+    MT --> TR
+    TR --> LY[🎤 Letra y karaoke<br/>tiempos por renglón y palabra<br/>partes instrumentales]
+    MO[🤖 Motor /align<br/>MMS_FA] -- tiempos por palabra --> LY
+    TR --> PK[📦 Paquete multitrack]
+    LY --> PK
+    PK --> Z[ZIP: pistas MP3/WAV · click · LRC/SRT ·<br/>MIDI marcas+letra+notas · REAPER .rpp · .pptx · LEEME]
+    LY --> PR[📽 Proyección que sigue la pista]
+```

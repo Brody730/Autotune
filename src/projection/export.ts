@@ -23,6 +23,11 @@ export const fileSlug = (s: string) =>
  * letra y el pie del tema. La librería se carga solo al exportar.
  */
 export async function exportPptx(items: ProjItem[], theme: Theme, bgImage: string | null, fileName: string) {
+  download(await pptxBlob(items, theme, bgImage, fileName), `${fileSlug(fileName)}.pptx`);
+}
+
+/** El mismo PowerPoint como archivo (para meterlo en el paquete multitrack). */
+export async function pptxBlob(items: ProjItem[], theme: Theme, bgImage: string | null, fileName: string): Promise<Blob> {
   const { default: PptxGenJS } = await import('pptxgenjs');
   const pptx = new PptxGenJS();
   const wide = theme.aspect !== '4:3';
@@ -70,7 +75,8 @@ export async function exportPptx(items: ProjItem[], theme: Theme, bgImage: strin
       }
     }
   }
-  await pptx.writeFile({ fileName: `${fileSlug(fileName)}.pptx` });
+  const out = await pptx.write({ outputType: 'blob' });
+  return out instanceof Blob ? out : new Blob([out as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
 }
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');

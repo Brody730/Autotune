@@ -123,29 +123,35 @@ export const GUIDES: Record<SectionId, Guide> = {
   },
 
   pistas: {
-    summary: 'Separa una canción en voz, batería, bajo y más; saca acordes y notas; letra tipo karaoke.',
+    summary: 'Separa canciones o importa tu multitrack; letra tipo karaoke y paquete para tu programa de audio.',
     what: 'Pega un enlace de YouTube o sube un audio: el Motor de pistas (un programa en tu compu) separa los instrumentos, detecta tempo, tono, acordes y las notas del bajo y la voz. Después mezclas, cambias tono o velocidad y descargas todo.',
     steps: [
       'Instala y abre el «Motor de pistas» en tu computadora (Windows o Mac): esta pantalla te guía con el instalador.',
       'Pega el enlace o sube tu archivo y elige 4 pistas (voz, batería, bajo, otros) o 6 (más guitarra y piano).',
       'En el mezclador: volumen, M (silencio) y S (solo) por pista, tramo A–B para repetir y atajos como «Sin bajo» o «Karaoke».',
       'Cambia el tono (±6) o la velocidad (50–125 %) sin deformar el sonido; los acordes se transportan solos.',
-      'Descarga el ZIP con la mezcla, cada pista en MP3, notas, cifrado y MIDI, o pulsa «🎮 Practicar con puntaje».',
+      '¿Ya tienes las pistas por separado (multitrack comprado o grabado)? «📂 Importar un multitrack propio»: elige los archivos, revisa qué es cada uno y guarda. No necesita el motor.',
+      '«📦 Paquete multitrack» descarga un ZIP con cada pista (MP3 o WAV), click, letra (.lrc/.srt), MIDI con marcas y letra, proyecto de REAPER y diapositivas. Se arma en el navegador, sin el motor.',
       'En «🎤 Letra y karaoke» trae la letra (LRCLIB con tiempos, o la del cifrado), pulsa «⏺ Marcar tiempos al ritmo», reproduce y presiona Enter justo cuando empieza cada renglón (↑ regresa uno).',
       'Con «⏱ Seguir la pista en el proyector» la canción entra al orden de Proyección y, al reproducir, las diapositivas cambian solas en la pantalla del proyector.',
+      'Con el motor abierto, «🤖 Alinear con el motor» marca solo cuándo empieza cada palabra (la letra debe estar completa, con los coros repetidos como se cantan).',
     ],
     tips: [
       'Cada canción separada queda guardada en este dispositivo: después funciona sin el motor y sin internet.',
       'En «✎ Editar letra», una línea [Coro] marca la sección; así las diapositivas se arman por sección.',
       'Si toda la letra va un poco adelantada o atrasada, muévela con −¼ s / +¼ s; cada renglón también tiene ⟲ (poner el momento actual) y − / +.',
       '«⤓ .lrc» descarga la letra con tiempos para otros programas; la Práctica y el cifrado también usan estos tiempos.',
+      '«＋ Intro / Interludio / Solo / Final» marca las partes instrumentales: en el proyector se ve solo el fondo y en el paquete salen como marcas.',
+      'El paquete trae un LEEME con cómo abrirlo en REAPER, Ableton, Logic y apps de secuencias.',
     ],
     problems: [
       { q: 'No se conecta al motor', a: 'Deja abierta la ventana del Motor de pistas. Si el navegador pregunta por «Acceso a la red local» (Chrome/Edge) o «localhost» (Brave), permítelo.' },
       { q: 'En el celular no aparece', a: 'La separación necesita la computadora; en el celular todavía no está disponible.' },
       { q: 'Los acordes no son exactos', a: 'Son una estimación automática (mayores y menores, compás de 4/4). Puedes corregir el cifrado en la pestaña de cifrado.' },
+      { q: '«Alinear» dice que actualice el motor', a: 'Tu Motor de pistas es de una versión anterior: vuelve a descargar y correr el instalador desde esta pantalla (se conservan tus canciones). La primera alineación descarga el modelo de voz (~1.2 GB).' },
+      { q: 'No puedo cambiar el tono de un multitrack importado', a: 'Todavía no: el cambio de tono y velocidad lo hace el motor y solo con las canciones que él separó.' },
     ],
-    needs: 'Solo en computadora con el Motor de pistas instalado.',
+    needs: 'Separar canciones y alinear la letra necesitan el Motor de pistas en la computadora; importar un multitrack, la letra y el paquete funcionan sin él.',
   },
 
   proyeccion: {

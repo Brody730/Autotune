@@ -83,6 +83,8 @@ export interface Job {
 export interface Health {
   ok: boolean;
   version: string;
+  /** Funciones extra de esta versión del motor (p. ej. «align»). */
+  features?: string[];
   device: 'cuda' | 'mps' | 'cpu';
   gpu: string | null;
 }
@@ -99,6 +101,34 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(body?.detail || `Error ${res.status}`);
   }
   return (await res.json()) as T;
+}
+
+export interface AlignResult {
+  lines: { t: number | null; w: number[] }[];
+}
+
+function blobToBase64(b: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).replace(/^data:[^,]*,/, ''));
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(b);
+  });
+}
+
+/**
+ * Letra → inicio de cada renglón y palabra, alineando con la voz separada.
+ * `track`: pista que el motor ya tiene; `audio`: la voz (multitrack importado).
+ * La primera vez el motor descarga el modelo de voz (~1.2 GB): puede tardar.
+ */
+export async function alignLyrics(lines: string[], src: { track: string } | { audio: Blob }): Promise<AlignResult> {
+  const body: Record<string, unknown> = { lines };
+  if ('track' in src) body.track = src.track;
+  else {
+    body.audio = await blobToBase64(src.audio);
+    body.ext = /wav/.test(src.audio.type) ? '.wav' : /flac/.test(src.audio.type) ? '.flac' : /ogg/.test(src.audio.type) ? '.ogg' : /mp4|m4a|aac/.test(src.audio.type) ? '.m4a' : '.mp3';
+  }
+  return call<AlignResult>('/align', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 }
 
 export async function engineHealth(): Promise<Health | null> {

@@ -368,3 +368,90 @@ def midi_file(meta: dict, semitones: int = 0, speed: float = 1.0) -> bytes:
         tracks.append(track(ev))
     head = b"MThd" + (6).to_bytes(4, "big") + (1).to_bytes(2, "big") + len(tracks).to_bytes(2, "big") + ppq.to_bytes(2, "big")
     return head + b"".join(tracks)
+
+
+# ── Alineación de la letra con la voz (karaoke palabra por palabra) ─────────
+#
+# Alineación forzada con el modelo MMS de torchaudio (MMS_FA, 1,100+ idiomas):
+# ya se sabe QUÉ se canta (la letra); el modelo encuentra CUÁNDO empieza cada
+# palabra en la pista de voz separada. La primera vez descarga el modelo
+# (~1.2 GB) en la carpeta «models» del motor.
+
+ALIGN_SR = 16000
+ALIGN_CHUNK_S = 30  # el modelo no aguanta canciones enteras de una vez: va por tramos
+
+_align_cache: tuple | None = None
+
+
+def romanize(word: str) -> str:
+    """«Señor,» → «senor»: el modelo solo conoce letras sin acento (a-z y ')."""
+    import unicodedata
+
+    w = unicodedata.normalize("NFD", word.lower())
+    w = "".join(c for c in w if unicodedata.category(c) != "Mn")
+    return "".join(c for c in w if "a" <= c <= "z" or c == "'")
+
+
+def _align_model(device: str):
+    global _align_cache
+    if _align_cache is None or _align_cache[0] != device:
+        import torchaudio
+
+        bundle = torchaudio.pipelines.MMS_FA
+        model = bundle.get_model(with_star=False).to(device).eval()
+        _align_cache = (device, model, bundle.get_tokenizer(), bundle.get_aligner(), bundle.sample_rate)
+    return _align_cache
+
+
+def fill_word_times(times: list[float | None]) -> tuple[float | None, list[float]]:
+    """Palabras que no se pudieron alinear (números, símbolos) toman el tiempo de la de al lado."""
+    known = [t for t in times if t is not None]
+    if not known:
+        return None, []
+    out: list[float] = []
+    last = known[0]
+    for t in times:
+        if t is not None:
+            last = t
+        out.append(last)
+    return known[0], out
+
+
+def align_lyrics(wav16k: np.ndarray, lines: list[str], device: str = "cpu") -> list[dict]:
+    """wav16k: voz en mono a 16 kHz. lines: renglones EN EL ORDEN EN QUE SE CANTAN
+    (con los coros repetidos). Devuelve por renglón {"t": inicio|None, "w": [inicio por palabra]}."""
+    import torch
+
+    dev, model, tokenizer, aligner, sr = _align_model(device)
+    words: list[tuple[int, int, str]] = []  # (renglón, palabra, texto sin acentos)
+    for li, line in enumerate(lines):
+        for wi, w in enumerate(line.split()):
+            r = romanize(w)
+            if r:
+                words.append((li, wi, r))
+    result = [{"t": None, "w": []} for _ in lines]
+    if not words:
+        return result
+
+    waveform = torch.from_numpy(np.ascontiguousarray(wav16k, dtype=np.float32)).unsqueeze(0)
+    chunk = ALIGN_CHUNK_S * sr
+    emissions = []
+    with torch.inference_mode():
+        for i in range(0, waveform.size(1), chunk):
+            piece = waveform[:, i : i + chunk]
+            if piece.size(1) < sr // 10:
+                continue
+            em, _ = model(piece.to(dev))
+            emissions.append(em.cpu())
+    emission = torch.cat(emissions, dim=1)
+    spans = aligner(emission[0], tokenizer([w[2] for w in words]))
+    ratio = waveform.size(1) / emission.size(1) / sr
+
+    times: list[list[float | None]] = [[None] * len(line.split()) for line in lines]
+    for (li, wi, _), sp in zip(words, spans):
+        if sp:
+            times[li][wi] = round(float(sp[0].start) * ratio, 3)
+    for li, ts in enumerate(times):
+        start, filled = fill_word_times(ts)
+        result[li] = {"t": start, "w": filled}
+    return result

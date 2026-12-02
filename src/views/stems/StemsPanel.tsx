@@ -25,18 +25,12 @@ import { deleteTrack, getStems, getTrack, saveTrack, StoredTrack, updateTrack, u
 import { barsOf, buildSheet, chordIndexAt, chordLabel, chordsInBar, editedKey, fmtTime, notesText } from '../../stems/notes';
 import { StemPlayer } from '../../stems/player';
 import { Panel } from '../LibraryPanel';
+import { orderStems, stemInfo } from '../../stems/stems';
+import { ExportPackDialog } from './ExportPack';
+import { ImportMultitrack } from './ImportMultitrack';
 import { LyricsSync } from './LyricsSync';
 import { NoteRoad } from './NoteRoad';
 
-const STEM_INFO: Record<string, { label: string; emoji: string }> = {
-  vocals: { label: 'Voz', emoji: '🎤' },
-  drums: { label: 'Batería', emoji: '🥁' },
-  bass: { label: 'Bajo', emoji: '🎸' },
-  guitar: { label: 'Guitarra', emoji: '🎸' },
-  piano: { label: 'Piano', emoji: '🎹' },
-  other: { label: 'Otros', emoji: '🎶' },
-};
-const STEM_ORDER = ['vocals', 'drums', 'bass', 'guitar', 'piano', 'other'];
 
 /** Teléfono o tableta: ahí no puede correr el motor de pistas. */
 const IS_PHONE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
@@ -92,11 +86,12 @@ export function StemsPanel({ notation, liveMidi, onClose }: { notation: Notation
   return (
     <Panel title="🎚 Pistas" onClose={onClose}>
       {openId ? (
-        <TrackView key={openId} id={openId} notation={notation} liveMidi={liveMidi} engine={!!health} onBack={() => setOpenId(null)} />
+        <TrackView key={openId} id={openId} notation={notation} liveMidi={liveMidi} engine={!!health} canAlign={!!health?.features?.includes('align')} onBack={() => setOpenId(null)} />
       ) : (
         <>
           <EngineStatus health={health} />
           {IS_PHONE && !health ? null : <NewTrack engine={!!health} onReady={setOpenId} />}
+          <ImportMultitrack notation={notation} onReady={setOpenId} />
           <div className="acard">
             <h3>Mis pistas</h3>
             {tracks === null ? (
@@ -117,8 +112,9 @@ export function StemsPanel({ notation, liveMidi, onClose }: { notation: Notation
                       </span>
                     </div>
                     <div className="ri-tags">
-                      <span className="tag amber">{keyLabel(editedKey(t.analysis, t.edit.semitones), notation)}</span>
-                      <span className="tag dim">{Math.round(t.analysis.bpm * t.edit.speed)} BPM</span>
+                      {t.imported ? <span className="tag dim">multitrack</span> : null}
+                      {t.imported && !t.imported.keyKnown ? null : <span className="tag amber">{keyLabel(editedKey(t.analysis, t.edit.semitones), notation)}</span>}
+                      {t.analysis.bpm > 0 ? <span className="tag dim">{Math.round(t.analysis.bpm * t.edit.speed)} BPM</span> : null}
                       <button
                         className="ctl small danger"
                         title="Borrar de este dispositivo"
@@ -395,7 +391,22 @@ function NewTrack({ engine, onReady }: { engine: boolean; onReady(id: string): v
 
 type Tab = 'chords' | 'lyrics' | 'bass' | 'melody' | 'sheet' | 'text';
 
-function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; notation: Notation; liveMidi: number | null; engine: boolean; onBack(): void }) {
+function TrackView({
+  id,
+  notation,
+  liveMidi,
+  engine,
+  canAlign,
+  onBack,
+}: {
+  id: string;
+  notation: Notation;
+  liveMidi: number | null;
+  engine: boolean;
+  /** El motor abierto sabe alinear la letra (versión 1.1 o más nueva). */
+  canAlign: boolean;
+  onBack(): void;
+}) {
   const [track, setTrack] = useState<StoredTrack | null>(null);
   const [player, setPlayer] = useState<StemPlayer | null>(null);
   const [loading, setLoading] = useState('Cargando pistas…');
@@ -409,6 +420,7 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
   const [busy, setBusy] = useState<string | null>(null);
   const [pending, setPending] = useState<{ semitones: number; speed: number } | null>(null);
   const [loopA, setLoopA] = useState<number | null>(null);
+  const [pack, setPack] = useState(false);
 
   // Cargar la canción y decodificar sus pistas
   useEffect(() => {
@@ -448,7 +460,7 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
   }, [player, player?.playing]);
 
   // Volúmenes efectivos (silencio / solo)
-  const stems = useMemo(() => (track ? STEM_ORDER.filter((s) => track.stems.includes(s)) : []), [track]);
+  const stems = useMemo(() => (track ? orderStems(track.stems) : []), [track]);
   const anySolo = stems.some((s) => solo[s]);
   useEffect(() => {
     if (!player) return;
@@ -564,8 +576,9 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
           <span>{track.artist}</span>
         </div>
         <div className="ri-tags">
-          {key ? <span className="tag amber">{keyLabel(key, notation)}</span> : null}
-          <span className="tag dim">{Math.round(an.bpm * speed)} BPM</span>
+          {key && !(track.imported && !track.imported.keyKnown) ? <span className="tag amber">{keyLabel(key, notation)}</span> : null}
+          {an.bpm > 0 ? <span className="tag dim">{Math.round(an.bpm * speed)} BPM</span> : null}
+          {track.imported ? <span className="tag dim">multitrack importado</span> : null}
         </div>
       </div>
 
@@ -636,7 +649,7 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
           {stems.map((s) => (
             <div key={s} className={`mx-row ${effVol(s) === 0 ? 'off' : ''}`}>
               <span className="mx-name">
-                {STEM_INFO[s].emoji} {STEM_INFO[s].label}
+                {stemInfo(s, track.labels).emoji} {stemInfo(s, track.labels).label}
               </span>
               <button className={`mx-btn ${mute[s] ? 'on red' : ''}`} onClick={() => setMute({ ...mute, [s]: !mute[s] })} title="Silenciar">
                 M
@@ -676,10 +689,14 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
           </label>
         </div>
         <div className="row-btns">
-          <button className="cta" disabled={!dirty || !engine || !!busy} onClick={() => void applyEdit()}>
+          <button className="cta" disabled={!dirty || !engine || !!busy || !!track.imported} onClick={() => void applyEdit()}>
             Aplicar cambios
           </button>
-          {dirty && !engine ? <span className="err-text">Abre el Motor de pistas en tu PC para aplicar cambios de tono o velocidad.</span> : null}
+          {track.imported ? (
+            <span className="err-text">Las pistas de un multitrack importado todavía no se pueden cambiar de tono ni de velocidad (el motor no las tiene).</span>
+          ) : dirty && !engine ? (
+            <span className="err-text">Abre el Motor de pistas en tu PC para aplicar cambios de tono o velocidad.</span>
+          ) : null}
           <span className="muted-text">Cambia el tono sin cambiar la velocidad (y al revés). Las notas y acordes se transportan solos.</span>
         </div>
       </div>
@@ -704,7 +721,7 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
       {tab === 'chords' ? (
         <ChordGrid track={track} srcT={srcT} chordName={chordName} onSeek={(t) => player?.seek(t / speed)} />
       ) : tab === 'lyrics' ? (
-        <LyricsSync key={track.id} track={track} player={player} speed={speed} srcT={srcT} onChange={(patch) => setTrack({ ...track, ...patch })} />
+        <LyricsSync key={track.id} track={track} player={player} speed={speed} srcT={srcT} engine={engine} canAlign={canAlign} onChange={(patch) => setTrack({ ...track, ...patch })} />
       ) : tab === 'bass' || tab === 'melody' ? (
         (tab === 'bass' ? an.bass : an.melody).length ? (
           <>
@@ -729,17 +746,23 @@ function TrackView({ id, notation, liveMidi, engine, onBack }: { id: string; not
           <button className="ctl" onClick={() => window.dispatchEvent(new CustomEvent('lsa:practice', { detail: sheetKeyFor(track.title) }))} title="Tocar sobre la grabación original con puntaje">
             🎮 Practicar con puntaje
           </button>
-          <button className="cta" disabled={!engine || !!busy} onClick={() => void zip()}>
-            Descargar ZIP: mezcla + pistas + notas
+          <button className="cta" onClick={() => setPack(true)} title="Pistas, click, letra, MIDI con marcas, proyecto de REAPER y diapositivas (no necesita el motor)">
+            📦 Paquete multitrack
+          </button>
+          <button className="ctl" disabled={!engine || !!busy || !!track.imported} onClick={() => void zip()}>
+            ZIP del motor: mezcla + MP3
           </button>
           <span className="muted-text">
             {busy ??
-              (engine
-                ? `Incluye la mezcla con los volúmenes de arriba${player?.loop ? ' (solo el tramo A–B)' : ''}, un MP3 por instrumento, las notas en texto, el cifrado y un MIDI.`
-                : 'Abre el Motor de pistas en tu PC para generar el ZIP. Las notas en texto se pueden bajar sin él (pestaña «Notas en texto»).')}
+              (track.imported
+                ? '«📦 Paquete multitrack» junta tus pistas con el click, la letra, las marcas y el proyecto para REAPER u otro programa.'
+                : engine
+                  ? `El paquete multitrack se arma aquí mismo. El ZIP del motor trae además la mezcla con los volúmenes de arriba${player?.loop ? ' (solo el tramo A–B)' : ''}.`
+                  : 'El paquete multitrack se arma aquí mismo, sin el motor. Para el ZIP con la mezcla, abre el Motor de pistas en tu PC.')}
           </span>
         </div>
       </div>
+      {pack ? <ExportPackDialog track={track} onClose={() => setPack(false)} /> : null}
     </div>
   );
 }

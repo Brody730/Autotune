@@ -8,6 +8,7 @@ Uso personal: descarga solo música que tengas derecho a usar.
 """
 from __future__ import annotations
 
+import base64
 import io
 import json
 import os
@@ -34,10 +35,13 @@ import numpy as np
 import soundfile as sf
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
+from starlette.concurrency import run_in_threadpool
 
 import analyze as an
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
+# Lo que sabe hacer esta versión del motor (la página lo revisa para mostrar u ocultar botones)
+FEATURES = ["align"]
 PORT = int(os.environ.get("LSA_STEMS_PORT", "8765"))
 FFMPEG = imageio_ffmpeg.get_ffmpeg_exe()
 MAX_SECONDS = 15 * 60
@@ -376,7 +380,7 @@ def job_view(j: dict) -> dict:
 
 @app.get("/health")
 def health():
-    return {"ok": True, "app": "lsa-stems", "version": VERSION, "device": device(), "gpu": gpu_name()}
+    return {"ok": True, "app": "lsa-stems", "version": VERSION, "features": FEATURES, "device": device(), "gpu": gpu_name()}
 
 
 @app.post("/jobs")
@@ -520,6 +524,75 @@ async def download_zip(tid: str, request: Request):
         mix.unlink(missing_ok=True)
     name = slug(meta["title"]).encode("ascii", "ignore").decode() or "pista"
     return Response(buf.getvalue(), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{name}.zip"'})
+
+
+# ── Letra sincronizada automáticamente ─────────────────────────────────────
+
+_align_lock = threading.Lock()
+
+
+def decode_mono_16k(path: Path) -> np.ndarray:
+    p = subprocess.run(
+        [FFMPEG, "-hide_banner", "-loglevel", "error", "-i", str(path), "-ac", "1", "-ar", str(an.ALIGN_SR), "-f", "f32le", "-"],
+        capture_output=True,
+    )
+    if p.returncode != 0:
+        raise RuntimeError("ffmpeg: " + p.stderr.decode("utf-8", "replace")[-400:])
+    return np.frombuffer(p.stdout, dtype=np.float32)
+
+
+@app.post("/align")
+async def align(request: Request):
+    """Letra + voz → inicio de cada renglón y de cada palabra.
+
+    JSON: {"lines": [...], "track": "<id de una pista del motor>"}  (usa su voz separada)
+       o  {"lines": [...], "audio": "<base64>", "ext": ".mp3"}       (voz enviada por la página)
+    """
+    body = await request.json()
+    lines = [str(x)[:300] for x in (body.get("lines") or [])][:1500]
+    if not any(line.strip() for line in lines):
+        raise HTTPException(400, "No hay letra para alinear.")
+    tmp: Path | None = None
+    if body.get("track"):
+        src = track_dir(str(body["track"])) / "stems" / "vocals.mp3"
+        if not src.exists():
+            raise HTTPException(404, "Esa pista no tiene voz separada en el motor.")
+    else:
+        try:
+            data = base64.b64decode(str(body.get("audio") or ""), validate=True)
+        except Exception:
+            raise HTTPException(400, "Audio inválido.")
+        if not data:
+            raise HTTPException(400, "Falta el audio de la voz.")
+        if len(data) > 250 * 1024 * 1024:
+            raise HTTPException(413, "Archivo demasiado grande.")
+        ext = str(body.get("ext") or ".mp3").lower()
+        if ext not in (".mp3", ".wav", ".m4a", ".ogg", ".flac", ".aac", ".webm", ".opus"):
+            ext = ".mp3"
+        tmp = DATA / f".align-{time.time_ns()}{ext}"
+        tmp.write_bytes(data)
+        src = tmp
+    try:
+        wav = decode_mono_16k(src)
+        if len(wav) > an.ALIGN_SR * MAX_SECONDS:
+            raise HTTPException(400, "La canción es demasiado larga para alinear (máximo 15 min).")
+
+        def work():
+            with _align_lock:  # un modelo en memoria y un trabajo a la vez
+                return an.align_lyrics(wav, lines, device())
+
+        result = await run_in_threadpool(work)
+    except HTTPException:
+        raise
+    except (ImportError, AttributeError):
+        raise HTTPException(501, "Este motor no tiene la alineación automática. Vuelve a correr el instalador para actualizarlo.")
+    except Exception as e:  # sin internet para bajar el modelo, memoria, etc.
+        traceback.print_exc()
+        raise HTTPException(500, f"No se pudo alinear la letra: {e}")
+    finally:
+        if tmp:
+            tmp.unlink(missing_ok=True)
+    return {"lines": result}
 
 
 if __name__ == "__main__":

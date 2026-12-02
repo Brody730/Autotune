@@ -32,8 +32,8 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 2 | 📜 Biblia: RV1909 incluida, importar OSIS/Zefania/OpenSong/USFX, citas, búsqueda, comparar | ✅ Hecha | PR #4 · en `main` · [`BIBLIA.md`](BIBLIA.md) |
 | 3 | 📽 Proyección tipo OpenLP: orden, diapositivas, pantalla del proyector, tema, PowerPoint/PDF/OpenLyrics | ✅ Hecha | PR #5 · en `main` |
 | 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | PR #6 · en `main` |
-| 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ⏳ Siguiente | — |
-| 6 | Spotify (opcional): importar playlists como lista de canciones | ⏳ Pendiente | — |
+| 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ✅ Hecha | rama `claude/fase-5-multitrack` |
+| 6 | Spotify (opcional): importar playlists como lista de canciones | ⏳ Siguiente | — |
 | — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
 
 Las fases 1–4 se subieron a `main` el 2026-12-01 (Vercel publica `main` sola en
@@ -56,17 +56,23 @@ Los tiempos se guardan por renglón, en el tiempo original (`StoredTrack.sync`),
 - Ajustar arrastrando sobre la forma de onda.
 - Marcas de sección para las partes instrumentales (hoy la sección sale de la letra).
 
-### Fase 5 — Exportar multitrack (siguiente)
-El ZIP actual del motor (`stem-server/server.py` → `/tracks/{id}/download`) trae mezcla, MP3 por
-pista, `notas.txt`, `cifrado.txt` y `notas.mid`. Agregar:
-- WAV por pista, **click** (metrónomo del tempo detectado), letra en `.lrc` (por línea y por palabra)
-  y `.srt`, **MIDI con marcadores** de sección y letra, **proyecto de Reaper (.rpp)** con pistas y
-  marcadores, y las diapositivas (.pptx).
-- **Importar multitrack propio** (WAVs comprados, p. ej. MultiTracks.com / Loop Community) sin separar.
-- **Alineación automática** de la letra sobre la pista de voz separada (torchaudio MMS_FA o WhisperX)
-  en el motor; ojo: torchaudio está cambiando de API (fijar versión).
+### Fase 5 — Multitrack ✅ (hecha)
+- «📦 Paquete multitrack» (`src/stems/exportPack.ts`), armado en el navegador sin el motor. Trae:
+  - Pistas en MP3 o WAV y click.
+  - Letra en `.lrc` (por renglón y por palabra), `.srt` y `.txt`.
+  - MIDI con tempo, marcas, letra y notas.
+  - Proyecto de REAPER, diapositivas y LEEME.
+- «📂 Importar un multitrack propio» (`src/views/stems/ImportMultitrack.tsx`): adivina qué es cada archivo por su nombre y funciona sin el motor.
+- Motor 1.1.0: `POST /align` (torchaudio MMS_FA) da el inicio de cada palabra; botón «🤖 Alinear con el motor».
+- Partes instrumentales (Intro/Interludio/Solo/Final) en la letra: en el proyector se ve solo el fondo.
 
-### Fase 6 — Spotify (opcional)
+Lo que quedó para después:
+- **Probar la alineación con el modelo real** (la primera vez descarga ~1.2 GB). La lógica se probó con un modelo falso.
+- Proyecto de **Ableton** (.als, es XML comprimido) y pista **guía** con voz («Coro», «Puente»…).
+- Cambiar tono/velocidad de un multitrack importado (habría que mandar las pistas al motor).
+- Ajustar los tiempos arrastrando sobre la forma de onda.
+
+### Fase 6 — Spotify (opcional, siguiente)
 - **No se puede descargar audio de Spotify** (va cifrado y sus términos lo prohíben, aun con Premium).
 - Sí se puede: iniciar sesión (OAuth PKCE) e **importar playlists** (título, artista, duración) al
   Repertorio o a un servicio.
@@ -103,7 +109,10 @@ src/
   views/stems/, stems/    → 🎚 Pistas (cliente del motor local); letra y karaoke en
                             stems/lyricSync.ts + views/stems/LyricsSync.tsx
   projection/output.ts    → abrir la pantalla del proyector (se usa en Proyección y en Pistas)
-stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac
+  stems/exportPack.ts, zip.ts, stems.ts → 📦 paquete multitrack (WAV, click, MIDI, REAPER, ZIP)
+  views/stems/ImportMultitrack.tsx, ExportPack.tsx → 📂 importar multitrack · diálogo del paquete
+stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac;
+                            1.1.0 agrega POST /align (letra por palabra con torchaudio MMS_FA)
 scripts/build-bible-pack.mjs → convierte una Biblia XML al paquete .json de la app
 public/biblias/rv1909.json   → Reina-Valera 1909 (dominio público)
 ```
@@ -129,6 +138,9 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
   `navigator.mediaDevices.getUserMedia` por un `MediaStreamDestination` con un oscilador y pulsar Reintentar.
 - **Módulos sueltos** en el servidor de desarrollo: `await import('/src/bible/reference.ts')` desde la consola.
 - **Pantalla del proyector**: abrir `http://localhost:5174/#/salida` en otra pestaña y la Proyección en la primera.
+- **Motor de pistas desde el código**: `stem-server/.venv` existe en la carpeta principal; correr
+  `C:/Users/Jozet/Desktop/AutoTune/stem-server/.venv/Scripts/python.exe server.py` dentro de `stem-server/`
+  (con `LSA_STEMS_PORT=8799` para no chocar con el motor instalado). `/align` real descarga el modelo.
 - **Pista de prueba sin motor**: generar audio con `OfflineAudioContext`, pasarlo a WAV y guardarlo con
   `saveTrack()` de `src/stems/db.ts` (así se probó la Fase 4). Para «tocar al ritmo» usar clics y teclas
   reales (el navegador no deja sonar el audio con clics simulados).
@@ -150,4 +162,6 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 - Biblias reales en OSIS/Zefania/OpenSong de otras fuentes (solo archivos de prueba + RV1909).
 - Proyección con proyector/2.ª pantalla real; abrir el .pptx en PowerPoint y el .xml en OpenLP; el PDF.
 - Letra y karaoke con una canción real separada por el motor (se probó con una pista sintética).
+- Alineación automática con el modelo real (descarga ~1.2 GB la primera vez); abrir el .rpp en REAPER y el MIDI en Ableton.
+- Los motores ya instalados no se actualizan solos: hay que volver a correr el instalador para tener `/align`.
 - Motor de pistas: instalación completa en una PC limpia.

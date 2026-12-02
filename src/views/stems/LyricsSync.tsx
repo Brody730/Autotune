@@ -5,24 +5,31 @@ import { uid } from '../../projection/model';
 import { openOutput } from '../../projection/output';
 import { proj, useOutputConnected } from '../../projection/store';
 import { fetchLyrics } from '../../song/api';
-import { StoredTrack, updateTrack } from '../../stems/db';
+import { alignLyrics } from '../../stems/api';
+import { getStems, StoredTrack, updateTrack } from '../../stems/db';
 import {
+  activeMarker,
   fmtStamp,
   fromSheet,
   initialSync,
+  keepWordTimes,
   lineAt,
   lineEnd,
   LyricSync,
+  MARKER_LABELS,
   NO_SECTION,
   outOfOrder,
   shiftAll,
+  shiftLine,
   slideAt,
   slidesWithTimes,
   SyncLine,
+  SyncMarker,
   syncFromText,
   syncToLrc,
   syncToText,
   TAP_LEAD,
+  wordTimes,
 } from '../../stems/lyricSync';
 import { StemPlayer } from '../../stems/player';
 import './lyrics.css';
@@ -37,6 +44,8 @@ export function LyricsSync({
   player,
   speed,
   srcT,
+  engine,
+  canAlign,
   onChange,
 }: {
   track: StoredTrack;
@@ -45,15 +54,21 @@ export function LyricsSync({
   speed: number;
   /** Segundo actual en el tiempo original de la canción. */
   srcT: number;
+  /** ¿Está abierto el Motor de pistas? */
+  engine: boolean;
+  /** ¿El motor abierto sabe alinear la letra? */
+  canAlign: boolean;
   onChange(patch: Partial<StoredTrack>): void;
 }) {
   const [lines, setLines] = useState<SyncLine[]>(() => initialSync(track));
+  const [markers, setMarkers] = useState<SyncMarker[]>(() => track.sync?.markers ?? []);
   const [dirty, setDirty] = useState(false);
   const [tap, setTap] = useState(false);
   const [cursor, setCursor] = useState(0);
   const [editing, setEditing] = useState(false);
   const [follow, setFollow] = useState(false);
   const [msg, setMsg] = useState('');
+  const [aligning, setAligning] = useState(false);
   const connected = useOutputConnected();
   const rowEls = useRef(new Map<number, HTMLElement>());
   const now = () => (player ? player.time() * speed : srcT);
@@ -63,12 +78,19 @@ export function LyricsSync({
     setDirty(true);
     if (note) setMsg(note);
   };
+  const changeMarkers = (next: SyncMarker[]) => {
+    setMarkers([...next].sort((a, b) => a.t - b.t));
+    setDirty(true);
+  };
+  // Para el ciclo que sigue la pista (lee siempre lo último)
+  const latest = useRef({ lines, markers });
+  latest.current = { lines, markers };
 
   // Guardar en el dispositivo (también como LRC, para la Práctica y el cifrado)
   useEffect(() => {
     if (!dirty) return;
     const t = window.setTimeout(() => {
-      const sync: LyricSync = { lines, updated: Date.now() };
+      const sync: LyricSync = { lines, markers, updated: Date.now() };
       const lrc = syncToLrc(lines) || null;
       void updateTrack(track.id, { sync, lrc });
       onChange({ sync, lrc });
@@ -76,14 +98,14 @@ export function LyricsSync({
     }, 500);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, dirty]);
+  }, [lines, markers, dirty]);
 
   // ── Marcar tiempos «al ritmo» ──
   const mark = () => {
     if (!lines.length) return;
     const i = Math.min(cursor, lines.length - 1);
     const t = Math.max(0, now() - TAP_LEAD);
-    const next = lines.map((l, k) => (k === i ? { ...l, t } : l));
+    const next = lines.map((l, k) => (k === i ? { text: l.text, section: l.section, t } : l));
     change(next);
     if (i >= lines.length - 1) {
       setTap(false);
@@ -93,7 +115,7 @@ export function LyricsSync({
   };
   const back = () => {
     const i = Math.max(0, cursor - 1);
-    change(lines.map((l, k) => (k === i ? { ...l, t: null } : l)));
+    change(lines.map((l, k) => (k === i ? { text: l.text, section: l.section, t: null } : l)));
     setCursor(i);
     if (lines[i].t !== null) player?.seek(Math.max(0, lines[i].t! - 2) / speed);
   };
@@ -144,9 +166,14 @@ export function LyricsSync({
         setMsg('La canción ya no está en el orden de Proyección (o se editaron sus diapositivas). Vuelve a activar «Seguir la pista».');
         return;
       }
-      const idx = slideAt(item.timing, player.time() * speed);
+      const tNow = player.time() * speed;
+      const idx = slideAt(item.timing, tNow);
       const live = proj.get().live;
       if (idx >= 0 && (live?.itemId !== item.id || live.idx !== idx)) proj.goLive(item.id, idx);
+      // En las partes instrumentales (Intro, Interludio…) se ve solo el fondo
+      const want = activeMarker(latest.current.lines, latest.current.markers, tNow) ? 'clear' : 'normal';
+      const mode = proj.get().mode;
+      if ((mode === 'normal' || mode === 'clear') && mode !== want) proj.setMode(want);
     }, 150);
     return () => window.clearInterval(id);
   }, [follow, player, speed, track.id]);
@@ -169,6 +196,37 @@ export function LyricsSync({
       setMsg('No se pudo buscar la letra (¿sin internet?).');
     }
   };
+  // ── Alineación automática con el motor (palabra por palabra) ──
+  const autoAlign = async () => {
+    const texts = lines.map((l) => l.text);
+    if (!texts.length) return setMsg('Primero agrega la letra.');
+    if (lines.some((l) => l.t !== null) && !confirm('Se van a reemplazar los tiempos de todos los renglones por los del motor. ¿Seguir?')) return;
+    setAligning(true);
+    setMsg('Alineando la letra con la voz… La primera vez el motor descarga el modelo de voz (~1.2 GB) y puede tardar varios minutos.');
+    try {
+      let src: { track: string } | { audio: Blob };
+      if (track.imported) {
+        const voice = (await getStems(track)).vocals;
+        if (!voice) throw new Error('Este multitrack no tiene una pista marcada como «Voz».');
+        src = { audio: voice };
+      } else src = { track: track.id };
+      const r = await alignLyrics(texts, src);
+      // Los tiempos ya vienen en el tiempo original: el motor alinea con su voz original
+      // y las pistas importadas no se cambian de velocidad.
+      const next = lines.map((l, i) => {
+        const a = r.lines[i];
+        if (!a || a.t === null) return l;
+        return { text: l.text, section: l.section, t: a.t, ...(a.w.length ? { w: a.w } : {}) };
+      });
+      const got = r.lines.filter((a) => a.t !== null).length;
+      change(next, `Listo: ${got} de ${lines.length} renglones alineados, palabra por palabra. Revisa reproduciendo y corrige lo que haga falta.`);
+    } catch (e) {
+      setMsg(`⚠ ${(e as Error).message}`);
+    } finally {
+      setAligning(false);
+    }
+  };
+
   const loadSheet = () => {
     const ls = fromSheet(track.sheet);
     if (!ls.length) return setMsg('El cifrado de esta pista no tiene letra. Pégala en «✎ Editar letra».');
@@ -179,7 +237,7 @@ export function LyricsSync({
 
   return (
     <div className="ly">
-      <Karaoke lines={lines} srcT={srcT} />
+      <Karaoke lines={lines} markers={markers} srcT={srcT} />
 
       <div className="row-btns">
         <button
@@ -203,17 +261,50 @@ export function LyricsSync({
         <button className="ctl small" onClick={loadSheet} title="La letra del cifrado, con sus secciones (sin tiempos)">
           📄 Usar la del cifrado
         </button>
+        {engine ? (
+          <button
+            className="ctl small"
+            onClick={() => void autoAlign()}
+            disabled={aligning || !lines.length || !canAlign}
+            title={
+              canAlign
+                ? 'El motor escucha la voz separada y marca cuándo empieza cada palabra. La letra debe estar completa, con los coros repetidos tal como se cantan.'
+                : 'Actualiza el Motor de pistas (vuelve a correr el instalador) para alinear la letra automáticamente.'
+            }
+          >
+            {aligning ? '🤖 Alineando…' : canAlign ? '🤖 Alinear con el motor' : '🤖 Alinear (actualiza el motor)'}
+          </button>
+        ) : null}
         <span className="ly-shift" role="group" aria-label="Mover todos los tiempos">
-          <button className="ctl small" onClick={() => change(shiftAll(lines, -0.25))} disabled={!timed} title="Toda la letra 0.25 s antes">
+          <button className="ctl small" onClick={() => (change(shiftAll(lines, -0.25)), changeMarkers(markers.map((m) => ({ ...m, t: Math.max(0, m.t - 0.25) }))))} disabled={!timed} title="Toda la letra 0.25 s antes">
             −¼ s
           </button>
-          <button className="ctl small" onClick={() => change(shiftAll(lines, 0.25))} disabled={!timed} title="Toda la letra 0.25 s después">
+          <button className="ctl small" onClick={() => (change(shiftAll(lines, 0.25)), changeMarkers(markers.map((m) => ({ ...m, t: m.t + 0.25 }))))} disabled={!timed} title="Toda la letra 0.25 s después">
             +¼ s
           </button>
         </span>
         <button className="ctl small" onClick={() => download(new Blob([syncToLrc(lines, { title: track.title, artist: track.artist })], { type: 'text/plain;charset=utf-8' }), `${fileSlug(track.title)}.lrc`)} disabled={!timed}>
           ⤓ .lrc
         </button>
+      </div>
+
+      <div className="row-btns ly-markers">
+        <span className="muted-text">Partes instrumentales (en el proyector se ve solo el fondo):</span>
+        {MARKER_LABELS.map((label) => (
+          <button key={label} className="ctl small" onClick={() => changeMarkers([...markers, { t: Math.max(0, now() - TAP_LEAD), label }])} title={`Marcar «${label}» en este momento`}>
+            ＋ {label}
+          </button>
+        ))}
+        {markers.map((m, i) => (
+          <span key={`${m.t}-${i}`} className="ly-chip">
+            <button onClick={() => player?.seek(Math.max(0, m.t - 0.5) / speed)} title="Escuchar desde aquí">
+              {m.label} · {fmtStamp(m.t)}
+            </button>
+            <button onClick={() => changeMarkers(markers.filter((_, k) => k !== i))} aria-label={`Quitar ${m.label}`}>
+              ✕
+            </button>
+          </span>
+        ))}
       </div>
 
       {tap ? (
@@ -305,16 +396,16 @@ export function LyricsSync({
                     {l.text}
                   </span>
                   <span className="ly-row-btns">
-                    <button onClick={() => change(lines.map((x, k) => (k === i ? { ...x, t: Math.max(0, now() - TAP_LEAD) } : x)))} title="Poner el momento actual">
+                    <button onClick={() => change(lines.map((x, k) => (k === i ? { text: x.text, section: x.section, t: Math.max(0, now() - TAP_LEAD) } : x)))} title="Poner el momento actual">
                       ⟲
                     </button>
-                    <button onClick={() => change(lines.map((x, k) => (k === i && x.t !== null ? { ...x, t: Math.max(0, x.t - 0.1) } : x)))} disabled={l.t === null} title="0.1 s antes">
+                    <button onClick={() => change(lines.map((x, k) => (k === i ? shiftLine(x, -0.1) : x)))} disabled={l.t === null} title="0.1 s antes">
                       −
                     </button>
-                    <button onClick={() => change(lines.map((x, k) => (k === i && x.t !== null ? { ...x, t: x.t + 0.1 } : x)))} disabled={l.t === null} title="0.1 s después">
+                    <button onClick={() => change(lines.map((x, k) => (k === i ? shiftLine(x, 0.1) : x)))} disabled={l.t === null} title="0.1 s después">
                       +
                     </button>
-                    <button onClick={() => change(lines.map((x, k) => (k === i ? { ...x, t: null } : x)))} disabled={l.t === null} title="Quitar el tiempo">
+                    <button onClick={() => change(lines.map((x, k) => (k === i ? { text: x.text, section: x.section, t: null } : x)))} disabled={l.t === null} title="Quitar el tiempo">
                       ✕
                     </button>
                   </span>
@@ -335,7 +426,7 @@ export function LyricsSync({
           lines={lines}
           onClose={() => setEditing(false)}
           onSave={(ls) => {
-            change(ls, 'Letra guardada.');
+            change(keepWordTimes(lines, ls), 'Letra guardada.');
             setEditing(false);
             setCursor(Math.max(0, ls.findIndex((l) => l.t === null)));
           }}
@@ -346,8 +437,9 @@ export function LyricsSync({
 }
 
 /** Letra que se va iluminando palabra por palabra mientras suena (tipo karaoke). */
-function Karaoke({ lines, srcT }: { lines: SyncLine[]; srcT: number }) {
+function Karaoke({ lines, markers, srcT }: { lines: SyncLine[]; markers: SyncMarker[]; srcT: number }) {
   const i = lineAt(lines, srcT);
+  const mk = activeMarker(lines, markers, srcT);
   const firstTimed = lines.findIndex((l) => l.t !== null);
   if (firstTimed < 0) {
     return (
@@ -358,15 +450,22 @@ function Karaoke({ lines, srcT }: { lines: SyncLine[]; srcT: number }) {
   }
   const line = i >= 0 ? lines[i] : null;
   const end = i >= 0 ? lineEnd(lines, i) : null;
-  // Si no hay siguiente renglón con tiempo, se supone que dura 4 s
-  const p = line && line.t !== null ? Math.max(0, Math.min(1, (srcT - line.t) / Math.max(0.5, (end ?? line.t + 4) - line.t))) : 0;
   const upcoming = lines.slice(i + 1, i + 3);
   const wait = i < 0 ? lines[firstTimed].t! - srcT : null;
+  if (mk) {
+    return (
+      <div className="ly-karaoke">
+        <span className="ly-k-sec">Instrumental</span>
+        <p className="ly-k-cur">🎸 {mk.label}</p>
+        {upcoming[0] ? <p className="ly-k-next">Sigue: {upcoming[0].text}</p> : null}
+      </div>
+    );
+  }
   return (
     <div className="ly-karaoke">
       <span className="ly-k-sec">{line && line.section !== NO_SECTION ? line.section : wait !== null ? `Empieza en ${Math.max(0, Math.ceil(wait))} s` : ' '}</span>
       <p className="ly-k-prev">{i > 0 ? lines[i - 1].text : ' '}</p>
-      <p className="ly-k-cur">{line ? <Words text={line.text} p={p} /> : <span className="dim">{lines[firstTimed].text}</span>}</p>
+      <p className="ly-k-cur">{line ? <Words line={line} end={end} t={srcT} /> : <span className="dim">{lines[firstTimed].text}</span>}</p>
       {upcoming.map((l, k) => (
         <p key={k} className={`ly-k-next ${k ? 'far' : ''}`}>
           {l.text}
@@ -376,20 +475,18 @@ function Karaoke({ lines, srcT }: { lines: SyncLine[]; srcT: number }) {
   );
 }
 
-function Words({ text, p }: { text: string; p: number }) {
-  const words = text.split(/(\s+)/);
-  const total = text.length || 1;
-  let pos = 0;
+/** Cada palabra se llena de color mientras se canta (con los tiempos del motor, o repartidos). */
+function Words({ line, end, t }: { line: SyncLine; end: number | null; t: number }) {
+  const ws = wordTimes(line, end);
   return (
     <>
-      {words.map((w, k) => {
-        const start = pos;
-        pos += w.length;
-        if (!w.trim()) return <span key={k}>{w}</span>;
-        const fill = Math.max(0, Math.min(1, (p * total - start) / w.length));
+      {ws.map((w, k) => {
+        const fill = Math.max(0, Math.min(1, (t - w.start) / Math.max(0.08, w.end - w.start)));
         return (
-          <span key={k} className="ly-w" style={{ backgroundImage: `linear-gradient(90deg, var(--amber) ${fill * 100}%, rgba(247,243,234,0.92) ${fill * 100}%)` }}>
-            {w}
+          <span key={k}>
+            <span className="ly-w" style={{ backgroundImage: `linear-gradient(90deg, var(--amber) ${fill * 100}%, rgba(247,243,234,0.92) ${fill * 100}%)` }}>
+              {w.word}
+            </span>{' '}
           </span>
         );
       })}

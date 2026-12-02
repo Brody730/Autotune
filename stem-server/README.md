@@ -58,3 +58,15 @@ Para desinstalar, borra esas carpetas.
 | `GET /tracks/{id}/stem/{pista}.mp3?semitones=&speed=` | Audio de una pista (con tono/velocidad) |
 | `POST /tracks/{id}/download` | ZIP: mezcla, pistas, `notas.txt`, `cifrado.txt`, `notas.mid` |
 | `DELETE /tracks/{id}` | Borra la canción del motor |
+| `POST /align` `{lines, track}` o `{lines, audio (base64), ext}` | Letra → inicio de cada renglón y palabra, con la voz separada (versión 1.1+) |
+
+### Alineación de la letra (versión 1.1)
+
+`/health` devuelve `features: ["align"]` desde la versión 1.1.0. `POST /align` usa el modelo **MMS_FA de torchaudio**
+(alineación forzada, 1,100+ idiomas): se le da la letra completa *en el orden en que se canta* y la voz separada, y
+devuelve `{lines: [{t, w: [inicio de cada palabra]}]}` en segundos. La primera vez descarga el modelo (~1.2 GB) en
+`models/`. Procesa la voz en tramos de 30 s (el modelo no aguanta una canción entera de una vez). Las palabras sin
+letras (números, símbolos) toman el tiempo de la palabra de al lado.
+
+Los motores ya instalados **no se actualizan solos**: para tener `/align` hay que volver a correr el instalador
+(descarga `server.py` y `analyze.py` nuevos; conserva el entorno y las canciones).

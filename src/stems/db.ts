@@ -23,6 +23,10 @@ export interface StoredTrack extends EngineTrack {
   lrc: string | null;
   /** Letra marcada renglón por renglón, con secciones (pestaña «Letra y karaoke»). */
   sync?: LyricSync;
+  /** Nombre visible de pistas que no son de las conocidas (multitrack importado: «Pad», «Coros»…). */
+  labels?: Record<string, string>;
+  /** Multitrack importado (no separado por el motor): el motor no lo conoce. */
+  imported?: { keyKnown: boolean };
   size: number;
 }
 

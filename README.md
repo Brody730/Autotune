@@ -2,11 +2,19 @@
 
 **App en vivo:** https://autotune-nu.vercel.app — se publica sola en Vercel con cada cambio en `main`.
 
-Asistencia en vivo para músicos: detección de tonalidad en tiempo real, acordes y teleprompter para escenario.
+Software para ministerios de alabanza: tono y acordes en vivo, letras, himnario, Biblia, proyección
+tipo OpenLP, pistas separadas con letra tipo karaoke, banda conectada (JAM) y práctica con puntaje.
 
-## Estado
+## Qué hace (por secciones)
 
-**MVP en marcha**: micrófono → AudioWorklet (YIN) → nota → tonalidad → acordes, más reconocimiento de canción (voz → letra, huella de audio) y letra que sigue al cantante. Ver `docs/CHANGELOG.md`.
+- **Preparar**: 🎵 Repertorio · 📖 Himnario (Gloria y Triunfo) · 📜 Biblia (RV1909 + XML OSIS/Zefania/OpenSong/USFX) · ⛪ Servicios · 🎚 Pistas (separar instrumentos, acordes, letra y karaoke, exportar multitrack).
+- **En vivo**: 🎤 Escenario (nota, tonalidad, acordes transportados, letra que sigue al cantante, REC) · 📽 Proyección (diapositivas, pantalla del proyector, PowerPoint/PDF/OpenLyrics) · 👥 Banda y JAM.
+- **Ensayar**: 🎮 Práctica · ⏺ Grabaciones.
+- Cada sección tiene su «Cómo se usa» (textos en `src/help/guides.ts`).
+
+## Núcleo de audio
+
+Micrófono → AudioWorklet (YIN) → nota → tonalidad → acordes, más reconocimiento de canción (voz → letra, huella de audio) y letra que sigue al cantante.
 
 - `src/audio/yin.ts` — algoritmo YIN (autocorrelación con interpolación parabólica).
 - `src/audio/pitchWorklet.ts` — fuente del AudioWorklet `pitch-detector` (blob module).

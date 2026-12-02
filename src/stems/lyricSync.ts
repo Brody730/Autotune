@@ -14,11 +14,77 @@ export interface SyncLine {
   t: number | null;
   text: string;
   section: string;
+  /** Inicio de cada palabra (alineación automática del motor); si falta, el karaoke lo aproxima. */
+  w?: number[];
+}
+
+/** Parte instrumental (Intro, Interludio, Solo, Final): en el proyector se ve solo el fondo. */
+export interface SyncMarker {
+  t: number;
+  label: string;
 }
 
 export interface LyricSync {
   lines: SyncLine[];
+  markers?: SyncMarker[];
   updated: number;
+}
+
+export const MARKER_LABELS = ['Intro', 'Interludio', 'Solo', 'Final'];
+
+/** ¿Hay una marca instrumental sonando? (la última marca es más reciente que el último renglón) */
+export function activeMarker(lines: SyncLine[], markers: SyncMarker[], t: number): SyncMarker | null {
+  const li = lineAt(lines, t);
+  const lt = li >= 0 ? lines[li].t! : -Infinity;
+  let m: SyncMarker | null = null;
+  for (const x of markers) if (x.t <= t + 0.03 && x.t > lt && (!m || x.t > m.t)) m = x;
+  return m;
+}
+
+/** Palabras de un renglón con su inicio: las del motor, o repartidas según el largo de cada una. */
+export function wordTimes(line: SyncLine, end: number | null): { word: string; start: number; end: number }[] {
+  const words = line.text.split(/\s+/).filter(Boolean);
+  if (line.t === null || !words.length) return [];
+  const stop = end ?? line.t + 4;
+  if (line.w && line.w.length === words.length) {
+    return words.map((word, i) => ({ word, start: line.w![i], end: line.w![i + 1] ?? stop }));
+  }
+  const total = words.reduce((n, w) => n + w.length + 1, 0);
+  let acc = 0;
+  return words.map((word) => {
+    const start = line.t! + ((stop - line.t!) * acc) / total;
+    acc += word.length + 1;
+    return { word, start, end: line.t! + ((stop - line.t!) * acc) / total };
+  });
+}
+
+/** Subtítulos .srt (para videos o programas que no leen LRC). `speed` convierte al tiempo de la pista exportada. */
+export function syncToSrt(lines: SyncLine[], speed = 1): string {
+  const fmt = (t: number) => {
+    const ms = Math.max(0, Math.round((t / speed) * 1000));
+    const h = Math.floor(ms / 3600000);
+    const m = Math.floor((ms % 3600000) / 60000);
+    const s = Math.floor((ms % 60000) / 1000);
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`;
+  };
+  const timed = lines.filter((l) => l.t !== null);
+  return timed
+    .map((l, i) => {
+      const end = Math.min(timed[i + 1]?.t ?? l.t! + 5, l.t! + 8);
+      return `${i + 1}\n${fmt(l.t!)} --> ${fmt(Math.max(end - 0.05, l.t! + 0.5))}\n${l.text}\n`;
+    })
+    .join('\n');
+}
+
+/** LRC «mejorado» con la hora de cada palabra (<mm:ss.xx>), que leen muchos programas de karaoke. */
+export function syncToEnhancedLrc(lines: SyncLine[], speed = 1): string {
+  return lines
+    .filter((l) => l.t !== null)
+    .map((l, i, arr) => {
+      const ws = wordTimes(l, arr[i + 1]?.t ?? null);
+      return `[${fmtStamp(l.t! / speed)}]` + ws.map((w) => `<${fmtStamp(w.start / speed)}>${w.word}`).join(' ');
+    })
+    .join('\n');
 }
 
 /** Sección por omisión cuando la letra no trae encabezados. */
@@ -136,7 +202,21 @@ export function outOfOrder(lines: SyncLine[]): number[] {
 }
 
 /** Mueve todos los tiempos (p. ej. si la letra va un poco adelantada). */
-export const shiftAll = (lines: SyncLine[], d: number): SyncLine[] => lines.map((l) => (l.t === null ? l : { ...l, t: Math.max(0, l.t + d) }));
+export const shiftAll = (lines: SyncLine[], d: number): SyncLine[] => lines.map((l) => shiftLine(l, d));
+
+/** Mueve un renglón (y sus palabras, si tiene) `d` segundos. */
+export function shiftLine(l: SyncLine, d: number): SyncLine {
+  if (l.t === null) return l;
+  return { ...l, t: Math.max(0, l.t + d), ...(l.w ? { w: l.w.map((x) => Math.max(0, x + d)) } : {}) };
+}
+
+/** Al editar el texto se conservan los tiempos por palabra de los renglones que no cambiaron. */
+export function keepWordTimes(prev: SyncLine[], next: SyncLine[]): SyncLine[] {
+  return next.map((l, i) => {
+    const p = prev[i];
+    return p?.w && p.text === l.text && p.t === l.t ? { ...l, w: p.w } : l;
+  });
+}
 
 /**
  * Diapositivas para la Proyección, con el segundo en que empieza cada una.
