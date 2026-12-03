@@ -1,5 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { DEFAULT_THEME, ProjItem, Slide, Theme } from './model';
+import { repeatTarget, sectionSpans, spanAt } from './sections';
 
 /**
  * Estado de la proyección: el orden de elementos, el tema, qué diapositiva
@@ -19,10 +20,25 @@ interface Persisted {
   selected: string | null;
 }
 
+/**
+ * «Repetir coro / puente»: al terminar la parte en vivo (diapositiva `fromEnd`)
+ * se regresa a la diapositiva `to`. Con pista, la pista también regresa
+ * (trackPlayer); sin pista, al pasar a la siguiente diapositiva.
+ */
+export interface RepeatPlan {
+  itemId: string;
+  fromEnd: number;
+  to: number;
+  /** Parte que se repite y parte que tiene que terminar antes. */
+  name: string;
+  after: string;
+}
+
 interface State extends Persisted {
   live: { itemId: string; idx: number } | null;
   mode: Mode;
   bgImage: string | null;
+  repeat: RepeatPlan | null;
 }
 
 /** Lo que recibe la pantalla de salida. */
@@ -63,6 +79,7 @@ function load(): State {
     live: null,
     mode: 'normal',
     bgImage: bg,
+    repeat: null,
   };
 }
 
@@ -129,6 +146,9 @@ if (channel) {
     }
   };
 }
+
+/** ¿Hay una pantalla de salida abierta ahora? */
+export const outputConnected = () => Date.now() - lastPing < 5000;
 
 /** ¿Hay una pantalla de salida abierta? (avisa cada 2 s) */
 export function useOutputConnected(): boolean {
@@ -209,16 +229,23 @@ export const proj = {
     set({ selected: id });
   },
   clearAll() {
-    set({ items: [], selected: null, live: null, mode: 'normal' });
+    set({ items: [], selected: null, live: null, mode: 'normal', repeat: null });
   },
 
   goLive(itemId: string, idx: number) {
     controlling = true;
-    set({ live: { itemId, idx }, selected: itemId, mode: 'normal' }, { save: true });
+    // Otra canción: lo que se iba a repetir ya no aplica
+    const repeat = state.repeat && state.repeat.itemId !== itemId ? null : state.repeat;
+    set({ live: { itemId, idx }, selected: itemId, mode: 'normal', repeat }, { save: true });
   },
   /** Siguiente diapositiva; al final de un elemento pasa al siguiente. */
   next() {
-    const { live, items } = state;
+    const { live, items, repeat } = state;
+    // Se pidió repetir una parte y la actual ya terminó: regresar a esa parte
+    if (live && repeat && repeat.itemId === live.itemId && live.idx >= repeat.fromEnd) {
+      set({ repeat: null }, { save: false });
+      return proj.goLive(live.itemId, repeat.to);
+    }
     if (!live) {
       const first = items.find((i) => i.id === state.selected) ?? items[0];
       if (first?.slides.length) proj.goLive(first.id, 0);
@@ -235,6 +262,25 @@ export const proj = {
     const i = findIdx(live.itemId);
     if (live.idx > 0) return proj.goLive(live.itemId, live.idx - 1);
     for (let k = i - 1; k >= 0; k--) if (items[k].slides.length) return proj.goLive(items[k].id, items[k].slides.length - 1);
+  },
+  /**
+   * Repetir una parte de la canción en vivo al terminar la parte actual.
+   * `name` = «Coro», «Puente»…; `null` = la parte que está sonando.
+   */
+  queueRepeat(name: string | null): boolean {
+    const { live, items } = state;
+    const item = live ? items.find((i) => i.id === live.itemId) : undefined;
+    if (!live || !item) return false;
+    const spans = sectionSpans(item.slides);
+    const cur = spanAt(spans, live.idx);
+    if (!cur) return false;
+    const target = name === null ? cur : repeatTarget(spans, name, live.idx);
+    if (!target) return false;
+    set({ repeat: { itemId: item.id, fromEnd: cur.end, to: target.start, name: target.name, after: cur.name } }, { save: false });
+    return true;
+  },
+  cancelRepeat() {
+    if (state.repeat) set({ repeat: null }, { save: false });
   },
   /** Negro / solo fondo / logo: al pulsar otra vez se vuelve a la diapositiva. */
   toggleMode(m: Exclude<Mode, 'normal'>) {

@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { getStems, getTrack } from '../stems/db';
 import { activeMarker, initialSync, slideAt, SyncLine, SyncMarker } from '../stems/lyricSync';
 import { StemPlayer } from '../stems/player';
+import { firstTime } from './sections';
 import { proj } from './store';
 
 /**
@@ -47,6 +48,33 @@ let markers: SyncMarker[] = [];
 let timer = 0;
 let userStopped = false;
 let lastSlide = -1;
+/** Salto ya programado para «repetir coro / puente». */
+let jumpTimer = 0;
+
+/**
+ * Repetir una parte con la pista: cuando falta poco para que termine la parte
+ * actual se programa el salto al inicio de la parte a repetir, para que caiga
+ * justo a tiempo (el tick va cada 150 ms, el salto no).
+ */
+function checkRepeat(itemId: string, timing: (number | null)[], src: number) {
+  const rep = proj.get().repeat;
+  if (!rep || rep.itemId !== itemId || !player || jumpTimer) return;
+  const to = firstTime(timing, rep.to);
+  const at = firstTime(timing, rep.fromEnd + 1) ?? player.duration * speed;
+  if (to === null) return;
+  if (src > at + 0.6) return proj.cancelRepeat(); // ya se pasó (alguien adelantó la pista)
+  const wait = (at - src) / speed;
+  if (wait > 0.35) return;
+  jumpTimer = window.setTimeout(() => {
+    jumpTimer = 0;
+    const still = proj.get().repeat;
+    if (!player || !still || still.itemId !== itemId) return;
+    proj.cancelRepeat();
+    lastSlide = -1;
+    player.seek(to / speed);
+    proj.goLive(itemId, still.to);
+  }, Math.max(0, wait * 1000));
+}
 
 function tick() {
   if (!player) return;
@@ -56,6 +84,7 @@ function tick() {
   const item = proj.get().items.find((i) => i.id === state.itemId);
   if (!item?.timing) return; // sin tiempos: las diapositivas se pasan a mano
   const src = t * speed;
+  checkRepeat(item.id, item.timing, src);
   const idx = slideAt(item.timing, src);
   const live = proj.get().live;
   if (idx >= 0 && idx !== lastSlide && (live?.itemId !== item.id || live.idx !== idx)) proj.goLive(item.id, idx);
@@ -68,6 +97,8 @@ function tick() {
 
 async function close() {
   window.clearInterval(timer);
+  window.clearTimeout(jumpTimer);
+  jumpTimer = 0;
   const p = player;
   player = null;
   await p?.close();

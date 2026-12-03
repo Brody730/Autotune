@@ -53,7 +53,8 @@ ALLOWED_ORIGINS = {
     "https://autotune-nu.vercel.app",
     *[o.strip() for o in os.environ.get("LSA_STEMS_ORIGINS", "").split(",") if o.strip()],
 }
-LOCAL_ORIGIN = re.compile(r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$")
+# La app de escritorio (Tauri) se presenta como tauri.localhost (Windows) o tauri://localhost (Mac)
+LOCAL_ORIGIN = re.compile(r"^(https?://(localhost|127\.0\.0\.1|\[::1\]|tauri\.localhost)(:\d+)?|tauri://localhost)$")
 YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"}
 MODELS = {"4": "htdemucs", "6": "htdemucs_6s"}
 STEM_LABELS = {"vocals": "voz", "drums": "bateria", "bass": "bajo", "other": "otros", "guitar": "guitarra", "piano": "piano"}

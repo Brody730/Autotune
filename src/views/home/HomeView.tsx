@@ -54,6 +54,9 @@ export function HomeView() {
           <button className="ctl" onClick={() => go('servicios')}>
             ⛪ Preparar un servicio
           </button>
+          <a className="ctl" href="#/control" title="Maneja desde el celular la proyección que está en la compu">
+            📱 Control remoto
+          </a>
         </div>
       </section>
 

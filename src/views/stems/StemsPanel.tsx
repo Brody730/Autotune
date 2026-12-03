@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { IS_DESKTOP, motorStart } from '../../platform/desktop';
+import { DesktopEngine } from './DesktopEngine';
 import { keyLabel, keyUsesFlats, Notation, pcName } from '../../audio/music';
 import { fmtSize } from '../../lib/recordings';
 import { store } from '../../lib/store';
@@ -73,10 +75,12 @@ export function StemsPanel({ notation, liveMidi, onClose }: { notation: Notation
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
+    // En la app de escritorio el motor se abre solo al entrar a Pistas
+    if (IS_DESKTOP) void motorStart().catch(() => undefined);
     let alive = true;
     const check = () => void engineHealth().then((h) => alive && setHealth(h));
     check();
-    const id = window.setInterval(check, 5000);
+    const id = window.setInterval(check, IS_DESKTOP ? 2000 : 5000);
     return () => {
       alive = false;
       window.clearInterval(id);
@@ -160,7 +164,7 @@ function EngineStatus({ health }: { health: Health | null | undefined }) {
       </div>
     );
   }
-  return <EngineSetup />;
+  return IS_DESKTOP ? <DesktopEngine /> : <EngineSetup />;
 }
 
 /** Sin motor: explica qué es y cómo conseguirlo, sin dar nada por sabido. */

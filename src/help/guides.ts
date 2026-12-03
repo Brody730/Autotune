@@ -153,7 +153,8 @@ export const GUIDES: Record<SectionId, Guide> = {
       'El paquete trae un LEEME con cómo abrirlo en REAPER, Ableton, Logic y apps de secuencias.',
     ],
     problems: [
-      { q: 'No se conecta al motor', a: 'Deja abierta la ventana del Motor de pistas. Si el navegador pregunta por «Acceso a la red local» (Chrome/Edge) o «localhost» (Brave), permítelo.' },
+      { q: 'No se conecta al motor', a: 'Deja abierta la ventana del Motor de pistas. Si el navegador pregunta por «Acceso a la red local» (Chrome/Edge) o «localhost» (Brave), permítelo. En la app de escritorio no hace falta nada de esto: el motor se abre solo al entrar a Pistas.' },
+      { q: 'Uso la app de escritorio y no veo mis canciones', a: 'La app de escritorio guarda sus datos aparte del navegador. Pasa tus canciones con Cuenta y ajustes → Exportar respaldo (en el navegador) e Importar (en la app), o entra con tu cuenta en los dos. Las pistas se vuelven a separar o se importan como multitrack.' },
       { q: 'En el celular no aparece', a: 'La separación necesita la computadora; en el celular todavía no está disponible.' },
       { q: 'Los acordes no son exactos', a: 'Son una estimación automática (mayores y menores, compás de 4/4). Puedes corregir el cifrado en la pestaña de cifrado.' },
       { q: '«Alinear» dice que actualice el motor', a: 'Tu Motor de pistas es de una versión anterior: vuelve a descargar y correr el instalador desde esta pantalla (se conservan tus canciones). La primera alineación descarga el modelo de voz (~1.2 GB).' },
@@ -172,6 +173,8 @@ export const GUIDES: Record<SectionId, Guide> = {
       'Negro (B), Solo fondo (T) y Logo (L) tapan el texto cuando hace falta; al pulsarlos otra vez vuelve la diapositiva.',
       '«🎨 Tema» cambia el fondo (colores o una imagen tuya), la letra, el tamaño y si va el título o la cita al pie.',
       'Pista y letra juntas: en una canción, «🎚 Vincular pista…» (de 🎚 Pistas) y luego «▶ Tocar con su pista» o la tecla P. Suena la pista y, si tiene la letra con tiempos, las diapositivas avanzan solas. Con «Al terminar, tocar la siguiente» el servicio corre solo.',
+      '🔁 Repetir: con una canción en vivo, toca «Coro», «Puente»… (o R para repetir la parte que suena). Al terminar la parte actual se regresa a esa parte; con pista, la música también regresa justo a tiempo. ✕ Cancelar si ya no se repite.',
+      '📱 Control remoto: «📱 Control remoto» muestra un QR y un código. Escanéalo con el celular (o en el celular: Inicio → 📱 Control remoto y escribe el código) para pasar diapositivas, repetir coro o puente, tocar la pista y poner negro desde cualquier lugar. Necesita internet en los dos.',
     ],
     tips: [
       '✎ edita las diapositivas como texto: cada bloque separado por un renglón en blanco es una diapositiva y [Coro] nombra la sección.',

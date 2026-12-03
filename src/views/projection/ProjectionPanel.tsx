@@ -26,6 +26,9 @@ import { openOutput } from '../../projection/output';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
 import { playOrLoad } from '../../projection/trackPlayer';
+import { Dialog } from './Dialog';
+import { RemoteButton } from './RemoteHost';
+import { RepeatControls } from './RepeatControls';
 import { ItemTrackButtons, TrackBar } from './TrackControls';
 import './projection.css';
 
@@ -77,6 +80,7 @@ export default function ProjectionPanel() {
       else if (k === 'l' || k === 'L') proj.toggleMode('logo');
       else if (k === 'Escape') proj.setMode('normal');
       else if (k === 'p' || k === 'P') void playOrLoad(proj.get().selected);
+      else if (k === 'r' || k === 'R') proj.queueRepeat(null);
       else return;
       e.preventDefault();
     };
@@ -114,6 +118,7 @@ export default function ProjectionPanel() {
           🖥 Abrir pantalla del proyector
         </button>
         <span className={`proj-conn ${connected ? 'on' : ''}`}>{connected ? '● Pantalla conectada' : '○ Sin pantalla de salida'}</span>
+        <RemoteButton />
         <span className="proj-spacer" />
         <button className="ctl small" onClick={() => setDialog('theme')}>
           🎨 Tema
@@ -258,6 +263,7 @@ export default function ProjectionPanel() {
             </button>
           </div>
           <TrackBar />
+          <RepeatControls />
           <div className="proj-modes">
             <button className={`ctl small ${mode === 'black' ? 'active' : ''}`} onClick={() => proj.toggleMode('black')} title="Pantalla en negro (B)">
               ⬛ Negro
@@ -273,7 +279,7 @@ export default function ProjectionPanel() {
             <span className="eyebrow">Sigue</span>
             {nextSlide ? <p>{nextSlide.text}</p> : <p className="muted-text">—</p>}
           </div>
-          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · P tocar/pausar la pista · B negro · T solo fondo · L logo · Esc volver</p>
+          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · P tocar/pausar la pista · R repetir esta parte · B negro · T solo fondo · L logo · Esc volver</p>
         </section>
       </div>
 
@@ -290,26 +296,6 @@ export default function ProjectionPanel() {
 
 // ── Diálogos ────────────────────────────────────────────────────────────────
 
-function Dialog({ title, onClose, children, wide = false }: { title: string; onClose(): void; children: React.ReactNode; wide?: boolean }) {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
-  return (
-    <div className="overlay" onClick={onClose}>
-      <div className={`proj-dialog ${wide ? 'wide' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
-        <div className="proj-dialog-head">
-          <h2>{title}</h2>
-          <button className="ctl icon" onClick={onClose} aria-label="Cerrar">
-            ✕
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 const norm = (s: string) =>
   s

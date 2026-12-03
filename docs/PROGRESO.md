@@ -3,7 +3,7 @@
 > **Léelo primero** si se retoma el proyecto en otra sesión (o si se acabó la conversación).
 > Resume qué se pidió, qué ya está hecho, cómo está armado el código y qué sigue.
 > El detalle de cada cambio está en [`CHANGELOG.md`](CHANGELOG.md).
-> Última actualización: **2026-12-01**.
+> Última actualización: **2026-12-02**.
 
 ## Qué se quiere construir
 
@@ -18,7 +18,7 @@ completo para el ministerio de alabanza de la iglesia**. Lo que pidió el dueño
 5. **Exportar** el multitrack (pistas) y las diapositivas.
 6. **Spotify**: se quería «bajar las pistas» para usuarios Premium → **no es posible** (ver abajo);
    solo se puede importar la lista de canciones.
-7. **App de escritorio en Rust** además de la web → por ahora **solo análisis**
+7. **App de escritorio en Rust** además de la web → **Etapa 1 hecha** en `src-tauri/`
    ([`APP_ESCRITORIO.md`](APP_ESCRITORIO.md)).
 
 Reglas del proyecto: todo cambio se documenta en `docs/` (CHANGELOG con descripción, archivos,
@@ -34,7 +34,8 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | PR #6 · en `main` |
 | 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ✅ Hecha | PR #7 · en `main` |
 | 6 | Spotify (opcional): importar playlists como lista de canciones | ✅ Hecha | PR #8 · en `main` |
-| — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
+| E1 | App de escritorio (Tauri 2, Rust): ventana, motor automático, proyector en 2.ª pantalla, instaladores Windows/Mac/Linux | ✅ Hecha | PR #10 · [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
+| — | 🔁 Repetir coro/puente (con la pista) y 📱 control remoto desde el celular | ✅ Hecha | PR #10 |
 
 Las fases 1–6 se subieron a `main` (2026-12-01/02) (Vercel publica `main` sola en
 https://autotune-nu.vercel.app).
@@ -87,14 +88,26 @@ Pedido: proyectar la letra y tocar la pista al mismo tiempo. En 📽 Proyección
 «Al terminar, tocar la siguiente» encadena el servicio. Código: `src/projection/trackPlayer.ts`,
 `src/views/projection/TrackControls.tsx`. PR #9 · en `main`.
 
+### Extra (2026-12-02) — 🔁 Repetir y 📱 control remoto ✅
+- **Repetir** (`src/projection/sections.ts`, `proj.queueRepeat`, salto en `trackPlayer.checkRepeat`, botones en
+  `src/views/projection/RepeatControls.tsx`): al terminar la parte en vivo regresa a la parte pedida; con pista, la música también.
+- **Control remoto** (`src/remote/remote.ts`, `src/views/projection/RemoteHost.tsx`, celular en `src/views/remote/`, ruta `#/control/CÓDIGO`):
+  Supabase Realtime, canal `lsa-remote:CÓDIGO`. Falta probar con un celular real.
+- Idea para después: control remoto **sin internet** (servidor en la red local desde Rust, solo en la app de escritorio).
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
-3. **App de escritorio en Rust (Tauri)**: el dueño ya dijo que la quiere (2026-12-02). Siguiente gran paso; ver abajo y `docs/APP_ESCRITORIO.md`.
+3. **App de escritorio en Rust (Tauri)**: Etapa 1 hecha (2026-12-02). Sigue: actualizaciones automáticas, instaladores en GitHub Actions (Windows/Mac) y la Etapa 2. Ver abajo y `docs/APP_ESCRITORIO.md`.
 4. **Servicios de la banda con lecturas y avisos**: hoy viven solo en el orden de proyección local. Implica cambiar el esquema de `band_events` en Supabase.
 
-### App de escritorio (cuando se decida)
-Etapa 1: envolver la misma interfaz con **Tauri 2** + abrir el motor de pistas como *sidecar*.
+### App de escritorio
+**Etapa 1 ✅** (`src-tauri/`, `src/platform/desktop.ts`): misma interfaz con **Tauri 2**; el motor de pistas lo abre la app
+sola (sin ventana, sin permiso de red local) y lo pone al día; el proyector abre en la 2.ª pantalla, completo; instalador NSIS
+de 2.9 MB. Compilar: `npm run desktop` (desarrollo) y `npm run desktop:build` (instalador en
+`src-tauri/target/release/bundle/nsis/`). En esta PC ya están Rust 1.100 y las Build Tools de Visual Studio.
+Instaladores de Windows/Mac/Linux: GitHub Actions (`.github/workflows/desktop.yml`) al crear una etiqueta `v*`; los botones
+del README bajan la última versión. Falta de la Etapa 1: actualizaciones automáticas y probar Mac/Linux en equipos reales.
 Etapa 2: proyección nativa en 2.ª pantalla, archivos/SQLite, audio nativo (cpal).
 Etapa 3: sin Python (Demucs en ONNX) + Whisper local. Riesgo: la Web Speech API no existe dentro de
 la ventana de Tauri. Detalle en [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md).
@@ -125,6 +138,10 @@ src/
   stems/exportPack.ts, zip.ts, stems.ts → 📦 paquete multitrack (WAV, click, MIDI, REAPER, ZIP)
   views/stems/ImportMultitrack.tsx, ExportPack.tsx → 📂 importar multitrack · diálogo del paquete
   spotify/spotify.ts, views/spotify/ → 🎧 Spotify (PKCE, listas → Repertorio/Proyección)
+  projection/sections.ts  → partes de una canción (repetir coro/puente)
+  remote/remote.ts, views/remote/ → 📱 control remoto (#/control/CÓDIGO, Supabase Realtime)
+src-tauri/                → app de escritorio (Rust): lib.rs (ventanas, proyector), motor.rs (abrir/cerrar/actualizar el motor)
+src/platform/desktop.ts   → puente con Rust (IS_DESKTOP, motor, proyector); en la web no se usa
 stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac;
                             1.1.0 agrega POST /align (letra por palabra con torchaudio MMS_FA)
 scripts/build-bible-pack.mjs → convierte una Biblia XML al paquete .json de la app
@@ -165,7 +182,7 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 
 - `main` se publica sola en Vercel. Cada fase se hizo en su rama (`claude/…`) con su PR y una vista
   previa de Vercel; las ramas van una encima de la otra (fase 1 → 2 → 3).
-- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4), #7 (Fase 5), #8 (Fase 6) y #9 (pista en Proyección) en `Brody730/Autotune`; todas ya en `main`.
+- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4), #7 (Fase 5), #8 (Fase 6), #9 (pista en Proyección) y #10 (app de escritorio, repetir, control remoto) en `Brody730/Autotune`; todas ya en `main`.
   Cada fase nueva sale de `main` en su propia rama `claude/…`.
 - La carpeta principal `C:\Users\Jozet\Desktop\AutoTune` se actualizó con `git pull` + `npm install`
   el 2026-12-01 (estaba en una versión vieja de `main`). Para traer lo nuevo: `git -C <carpeta> pull`.
@@ -180,4 +197,5 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 - Alineación automática con el modelo real (descarga ~1.2 GB la primera vez); abrir el .rpp en REAPER y el MIDI en Ableton.
 - Los motores ya instalados no se actualizan solos: hay que volver a correr el instalador para tener `/align`.
 - Spotify con una cuenta y una app reales (Premium; se probó con respuestas simuladas).
-- Motor de pistas: instalación completa en una PC limpia.
+- Motor de pistas: instalación completa en una PC limpia (también desde el botón de la app de escritorio).
+- App de escritorio: instalar con el `setup.exe` y usarla un servicio completo; reconocimiento por voz dentro de la app.

@@ -1,0 +1,113 @@
+# App de escritorio (Tauri): arma los instaladores de Windows, Mac y Linux y
+# los sube a una versión (Release) de GitHub. Los botones de descarga del
+# README apuntan a «releases/latest/download/<nombre fijo>», así siempre bajan
+# la versión más nueva.
+#
+# Cómo sacar una versión: subir la versión en src-tauri/tauri.conf.json y
+# crear la etiqueta (git tag v0.2.0 && git push origin v0.2.0), o correr este
+# flujo a mano en Actions → «App de escritorio» → Run workflow.
+name: App de escritorio
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Preparar la versión
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: tag
+        name: Etiqueta
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v$(jq -r .version src-tauri/tauri.conf.json)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Crear la versión (si no existe)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "Live Stage Assistant $TAG (app de escritorio)" \
+            --notes "Instaladores de la app de escritorio. Windows: LiveStageAssistant-Windows-x64.exe · Mac (Apple Silicon e Intel): LiveStageAssistant-macOS.dmg · Linux: LiveStageAssistant-Linux-x86_64.AppImage o .deb. Los instaladores no están firmados: ver el README («Descargar»)."
+
+  build:
+    name: ${{ matrix.name }}
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+            args: --bundles nsis
+          - name: macOS
+            os: macos-latest
+            args: --target universal-apple-darwin --bundles app,dmg
+          - name: Linux
+            os: ubuntu-22.04
+            args: --bundles deb,appimage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Librerías de Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - name: Armar el instalador
+        env:
+          # Opcionales: sin ellos la app funciona sin cuentas ni control remoto
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: npx tauri build ${{ matrix.args }}
+
+      - name: Subir a la versión
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          B=src-tauri/target
+          case "$RUNNER_OS" in
+            Windows) cp "$(ls $B/release/bundle/nsis/*-setup.exe | head -1)" out/LiveStageAssistant-Windows-x64.exe ;;
+            macOS)   cp "$(ls $B/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)" out/LiveStageAssistant-macOS.dmg ;;
+            Linux)   cp "$(ls $B/release/bundle/appimage/*.AppImage | head -1)" out/LiveStageAssistant-Linux-x86_64.AppImage
+                     cp "$(ls $B/release/bundle/deb/*.deb | head -1)" out/LiveStageAssistant-Linux-amd64.deb ;;
+          esac
+          ls -la out
+          gh release upload "$TAG" out/* --clobber

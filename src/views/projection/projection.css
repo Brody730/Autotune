@@ -613,3 +613,67 @@
   padding: 5px 12px;
   font-size: 0.82rem;
 }
+
+/* ── 🔁 Repetir coro / puente ── */
+.proj-repeat {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.proj-repeat-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.proj-repeat-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  border: 1px solid rgba(255, 176, 46, 0.45);
+  background: var(--amber-soft);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.88rem;
+}
+
+/* ── 📱 Control remoto (en la compu) ── */
+.proj-remote-on {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.proj-remote-on b {
+  color: #7ee2a8;
+}
+.remote-share {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.remote-share img {
+  width: 200px;
+  height: 200px;
+  border-radius: 12px;
+  background: #fff;
+  padding: 8px;
+}
+.remote-code {
+  font-family: ui-monospace, monospace;
+  font-size: 2rem;
+  letter-spacing: 0.25em;
+  font-weight: 700;
+}
+.remote-link {
+  word-break: break-all;
+  font-size: 0.85rem;
+}
+@media (max-width: 560px) {
+  .remote-share {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+}

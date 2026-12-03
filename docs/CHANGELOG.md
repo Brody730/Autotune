@@ -1002,3 +1002,157 @@ sequenceDiagram
     R->>R: terminó la canción
     R->>R: ¿«tocar la siguiente»? → siguiente canción con pista
 ```
+
+---
+
+## 2026-12-02 — 🖥 App de escritorio, Etapa 1 (Tauri 2 + Rust)
+
+### Cambio
+- **Programa de Windows** con la misma interfaz de la web, en `src-tauri/`. Instalador NSIS por usuario (sin administrador), en español, de **2.9 MB**.
+- **Motor de pistas automático**: al entrar a 🎚 Pistas la app abre el motor sin ventana negra y lo cierra al salir. Ya no hace falta el permiso «Acceso a la red local».
+- **Motor siempre al día**: la app trae `server.py`, `analyze.py` y `requirements.txt` y reemplaza los instalados si son distintos (así un motor 1.0 pasa solo a 1.1 con `/align`).
+- **Instalar el motor desde la app**: botón en 🎚 Pistas que abre el mismo instalador (`instalador-web.bat`) en modo app. Avisos mientras instala, mientras abre o si falla (con el detalle del registro).
+- **Proyector en la segunda pantalla**: «🖥 Abrir pantalla del proyector» abre una ventana nativa directo en la otra pantalla, completa. F la alterna y Esc la quita.
+- La web no cambia (sigue con su service worker y el instalador `.bat` en Pistas).
+
+### Archivos
+- Nuevos:
+  - `src-tauri/`: `Cargo.toml`, `build.rs`, `tauri.conf.json`, `capabilities/default.json`, `icons/`.
+  - `src-tauri/src/main.rs`, `src-tauri/src/lib.rs` (ventanas y proyector), `src-tauri/src/motor.rs` (abrir, cerrar, actualizar e instalar el motor).
+  - `src/platform/desktop.ts` (puente con Rust) y `src/views/stems/DesktopEngine.tsx` (tarjeta del motor en la app).
+- Modificados:
+  - `vite.config.ts`: `--mode desktop` → `dist-desktop/`, sin PWA.
+  - `package.json`: `dev:desktop`, `build:desktop`, `desktop`, `desktop:build`; `@tauri-apps/cli` y `@tauri-apps/api`.
+  - `src/projection/output.ts`, `src/views/projection/OutputWindow.tsx`, `src/views/stems/StemsPanel.tsx`, `src/help/guides.ts`.
+  - `stem-server/server.py` (acepta el origen `tauri.localhost` / `tauri://localhost`) y `stem-server/instalador-web.bat` (`LSA_MOTOR_DESKTOP` y `LSA_MOTOR_LOCAL`).
+  - `.gitattributes` (`*.bat` siempre con CRLF), `.gitignore`, `docs/APP_ESCRITORIO.md`, `docs/PROGRESO.md`.
+
+### Decisiones técnicas
+- El motor sigue en Python (Etapa 1). No se empaqueta dentro del instalador porque pesa ~3 GB.
+- La app usa la misma carpeta que el instalador de la web (`%LOCALAPPDATA%\LiveStageAssistant\motor`), así un motor ya instalado sirve para las dos.
+- Se abre con `CREATE_NO_WINDOW`. La salida va a `motor-app.log` y la tarjeta muestra sus últimas líneas si falla.
+- Se abre solo al entrar a Pistas, no al arrancar la app (PyTorch ocupa memoria).
+- Antes de abrirlo se revisa si el puerto 8765 ya contesta, para no abrir dos motores.
+- Al comparar archivos no cuentan los saltos de línea: si no, un `requirements.txt` con CRLF provocaría reinstalar las librerías sin necesidad.
+- El proyector se crea con `WebviewUrl::App("index.html#/salida")` desde un comando `async`. Con un comando síncrono, en Windows la ventana se quedaba en `about:blank`.
+- La pantalla se elige así: un monitor con otra posición que el de la ventana principal. Si no hay, abre una ventana normal de 1280×720.
+- Al cerrar la ventana principal se cierra todo (`app.exit`) y `RunEvent::Exit` cierra el motor.
+- `src/platform/desktop.ts` carga `@tauri-apps/api` con `import()` y solo dentro de la app, para que no pese en la web.
+
+### Verificado
+Detalle en `docs/APP_ESCRITORIO.md`. En esta PC (dos pantallas, RTX 3050), con el ejecutable final:
+- El motor abrió, se actualizó a 1.1.0 y se conectó.
+- El proyector abrió en la otra pantalla y mostró una diapositiva.
+- Al cerrar la app se cerró el motor.
+- La web sigue igual.
+- `npm run build`, `npm run build:desktop`, `cargo build` y `tauri build` pasan.
+
+**No verificado**:
+- Instalar con el `setup.exe` y el instalador del motor desde la app en una PC limpia.
+- Reconocimiento por voz dentro de la app.
+- Mac.
+
+```mermaid
+sequenceDiagram
+    participant U as Usuario
+    participant UI as Interfaz (WebView2)
+    participant R as Rust (motor.rs)
+    participant M as Motor (python server.py)
+    U->>UI: entra a 🎚 Pistas
+    UI->>R: motor_start
+    R->>R: ¿puerto 8765 libre? ¿instalado?
+    R->>R: sync_scripts (server.py/analyze.py al día)
+    R->>M: abrir sin ventana (LSA_STEMS_ORIGINS=tauri.localhost)
+    UI->>M: GET /health (cada 2 s)
+    M-->>UI: ok · cuda
+    U->>UI: cierra la app
+    UI->>R: RunEvent::Exit
+    R->>M: kill
+```
+
+---
+
+## 2026-12-02 — 🔁 Repetir coro/puente, 📱 control remoto desde el celular y ⬇ descargas para Windows, Mac y Linux
+
+### Cambio
+- **🔁 Repetir** (📽 Proyección, columna En vivo): con una canción en vivo hay un botón por parte («Estrofa 1», «Coro», «Puente»…) y «↺ Esta parte» (tecla **R**).
+  - Al terminar la parte que suena, la proyección regresa a la parte pedida.
+  - Con pista, **la música también regresa**, justo cuando termina la parte.
+  - Sin pista, al pasar a la siguiente diapositiva.
+  - Un aviso dice qué va a pasar («Al terminar «Puente» → otra vez «Coro»»), con ✕ para cancelar.
+- **📱 Control remoto** (como el de Canva):
+  - En Proyección, «📱 Control remoto» muestra un **QR**, un código de 6 letras y cuántos celulares están conectados.
+  - El celular abre `#/control/CÓDIGO` (o Inicio → 📱 Control remoto y escribe el código).
+  - Desde el celular: ver la diapositiva en vivo y la que sigue, ◀ / Siguiente ▶, **repetir coro/puente**, ▶ tocar / ❚❚ pausar / ⏹ la pista, negro / solo fondo / logo, saltar a cualquier diapositiva o canción del orden.
+  - Funciona en la web y en la app de escritorio. Los dos equipos necesitan internet, aunque estén en redes distintas.
+- **⬇ Descargas**:
+  - GitHub Actions (`.github/workflows/desktop.yml`) arma los instaladores de **Windows** (NSIS), **macOS** (dmg universal, Apple Silicon e Intel) y **Linux** (AppImage y .deb).
+  - Los sube a la versión de GitHub con nombres fijos. El README tiene un botón por sistema que apunta a `releases/latest/download/…`.
+- **App de escritorio en Mac y Linux**: la tarjeta del motor en 🎚 Pistas da el comando de la Terminal (Mac) o avisa que en Linux todavía no hay motor.
+- **README** nuevo: botones de descarga, cómo instalar en cada sistema y qué hace cada sección.
+
+### Archivos
+- Nuevos:
+  - `src/projection/sections.ts` (partes de una canción).
+  - `src/remote/remote.ts` (protocolo, anfitrión y comandos del control remoto).
+  - `src/views/remote/RemoteControl.tsx` y `remote.css` (pantalla del celular).
+  - `src/views/projection/RepeatControls.tsx`, `RemoteHost.tsx` (QR y código) y `Dialog.tsx` (sacado de `ProjectionPanel.tsx`).
+  - `.github/workflows/desktop.yml`.
+- Modificados:
+  - `src/projection/store.ts` (`repeat`, `queueRepeat`, `cancelRepeat`, `outputConnected`) y `src/projection/trackPlayer.ts` (salto de la pista).
+  - `src/views/projection/ProjectionPanel.tsx`, `projection.css`, `src/App.tsx` (ruta `#/control`), `src/views/home/HomeView.tsx`, `src/help/guides.ts`.
+  - `src/views/stems/DesktopEngine.tsx`, `src-tauri/tauri.conf.json` (formatos por sistema, firma *ad hoc* en Mac).
+  - `package.json` (`qrcode`), `README.md`.
+
+### Decisiones técnicas
+- **Partes**: diapositivas seguidas con la misma sección.
+- **A qué parte se regresa**: a la última vez que sonó la parte pedida (la actual incluida); si todavía no ha sonado, a la primera. Así «Coro» desde el Puente regresa al coro anterior.
+- **El salto con pista**:
+  - El *tick* va cada 150 ms. Cuando faltan menos de 0.35 s para que termine la parte, se programa el salto con `setTimeout` al instante exacto (inicio de la siguiente parte, según `timing`).
+  - Si alguien adelanta la pista más allá de ese punto, se cancela.
+  - Cambiar de canción también lo cancela.
+- **Control remoto por Supabase Realtime** (canal `lsa-remote:CÓDIGO`, *broadcast* + *presence*), como la JAM:
+  - Sirve igual en la web y en la app, con el celular en otra red.
+  - La compu manda el estado al cambiar algo (agrupado cada 120 ms). El tiempo de la pista va como mucho 1 vez por segundo, más un latido cada 4 s.
+  - El celular manda comandos (`next`, `prev`, `go`, `repeat`, `play`, `mode`…).
+  - **Seguridad**: el código es aleatorio (31⁶ ≈ 900 millones) y cambia cada vez que se activa. Al desactivarlo deja de servir.
+  - En la app de escritorio y en `localhost` el QR apunta a la página publicada (el celular no puede abrir `tauri.localhost`).
+- **Pantalla del celular**: no carga el micrófono ni el menú. Los botones que se usan a ciegas (◀ ▶, negro, repetir) no se mueven cuando aparecen avisos (se probó: un aviso arriba hacía fallar el toque).
+- **Instaladores**:
+  - Se arman en cada sistema con `--bundles` (nsis / app,dmg / deb,appimage). Mac usa `--target universal-apple-darwin`.
+  - Sin certificados: Windows avisa «Windows protegió su PC» y Mac usa firma *ad hoc*. Los pasos están en el README.
+  - Supabase en los instaladores sale de los secretos del repo `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`. Sin ellos, la app funciona sin cuentas ni control remoto.
+
+### Verificado (navegador, una pestaña como compu y otra como celular de 375 px, con la nube real)
+- **Repetir sin pista**:
+  - Desde Coro, «Coro» → al terminar regresa al inicio de ese coro.
+  - Desde el Puente, «Coro» → regresa al coro anterior.
+  - «Esta parte» en el Puente → repite el Puente.
+- **Repetir con pista** (pista de 22 s, coro de 10 a 14 s): la pista saltó de **13.88 s a 9.96 s**, la diapositiva volvió al coro y luego la canción siguió normal.
+- **Control remoto**:
+  - El celular se conectó con el código y la compu mostró «● 1 celular».
+  - Desde el celular: poner una diapositiva, Siguiente, repetir Coro, Negro y ▶ Tocar.
+  - Repetir Coro mientras sonaba la pista: saltó de **13.78 s a 9.94 s**.
+- `npm run build`, `npm run build:desktop` y `tauri build` (Windows) pasan.
+- **No verificado**:
+  - Con un celular real en otra red.
+  - Los instaladores de Mac y Linux (los arma GitHub Actions; hay que probarlos en esos equipos).
+
+```mermaid
+sequenceDiagram
+    participant C as 📱 Celular (#/control/CÓDIGO)
+    participant S as Supabase Realtime
+    participant P as 💻 Proyección (compu)
+    participant T as trackPlayer
+    C->>S: cmd {repeat: "Coro"}
+    S->>P: cmd
+    P->>P: queueRepeat → repeat {fromEnd, to}
+    P-->>S: state (aviso «Al terminar … → Coro»)
+    S-->>C: state
+    loop cada 150 ms
+        T->>T: ¿faltan < 0.35 s para que termine la parte?
+    end
+    T->>T: setTimeout → seek(inicio del coro)
+    T->>P: goLive(coro)
+    P-->>S: state
+```

@@ -14,3 +14,7 @@ stem-server/models
 stem-server/data
 __pycache__
 public/motor
+
+# App de escritorio (Tauri)
+dist-desktop
+src-tauri/target
