@@ -5,6 +5,7 @@ import { HymnalPanel } from '../hymnal/HymnalPanel';
 import { Hymn } from '../hymnal/model';
 import { songSlides, uid } from '../projection/model';
 import { proj } from '../projection/store';
+import { completeLogin as completeSpotifyLogin } from '../spotify/spotify';
 import { DONATE_URL } from '../lib/config';
 import { fmtDuration } from '../lib/recordings';
 import { useLive, useLiveStatus } from '../live/LiveProvider';
@@ -65,6 +66,21 @@ export function Shell() {
     return () => window.removeEventListener('lsa:practice', h);
   }, []);
 
+  // Regreso de Spotify (?code=…&state=…): terminar de conectar y abrir la pestaña de Spotify
+  const [spotify, setSpotify] = useState<{ n: number; notice?: string }>({ n: 0 });
+  useEffect(() => {
+    void completeSpotifyLogin().then((r) => {
+      if (r === null) return;
+      try {
+        localStorage.setItem('lsa.libtab', 'spotify');
+      } catch {
+        /* noop */
+      }
+      setSpotify((x) => ({ n: x.n + 1, notice: r }));
+      go('repertorio');
+    });
+  }, []);
+
   // Enlace de invitación (?unirse=CODIGO): abrir la banda (o la cuenta, si falta iniciar sesión)
   useEffect(() => {
     if (new URLSearchParams(location.search).get('unirse')) go(s.loggedIn ? 'banda' : 'cuenta');
@@ -83,7 +99,9 @@ export function Shell() {
       content = <HomeView />;
       break;
     case 'repertorio':
-      content = <LibraryPanel key="repertorio" notation={s.notation} onClose={toHome} tabs={['songs', 'medleys']} />;
+      content = (
+        <LibraryPanel key={`repertorio-${spotify.n}`} notation={s.notation} onClose={toHome} tabs={['songs', 'medleys', 'spotify']} spotifyNotice={spotify.notice} />
+      );
       break;
     case 'grabaciones':
       content = <LibraryPanel key="grabaciones" notation={s.notation} onClose={toHome} tabs={['recordings']} />;

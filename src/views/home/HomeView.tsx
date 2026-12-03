@@ -9,7 +9,6 @@ const KIND: Record<string, string> = { servicio: 'Servicio', ensayo: 'Ensayo', e
 
 /** Lo que viene en las siguientes fases (para que se vea hacia dónde va la app). */
 const SOON = [
-  { icon: '🎧', label: 'Spotify', text: 'Importar tus listas de Spotify como lista de canciones (no el audio).' },
   { icon: '💻', label: 'App para la compu', text: 'Versión de escritorio con Rust (Windows y Mac), en análisis.' },
 ];
 

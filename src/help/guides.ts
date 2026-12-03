@@ -55,16 +55,24 @@ export const GUIDES: Record<SectionId, Guide> = {
   },
 
   repertorio: {
-    summary: 'Tus canciones con el tono en que las cantas, medleys y sesiones.',
+    summary: 'Tus canciones con el tono en que las cantas, medleys y tus listas de Spotify.',
     what: 'Cada canción que se reconoce en el escenario se guarda aquí sola, con el tono en que se cantó y el rango de notas. También puedes crear tus propias canciones pegando la letra y los acordes.',
     steps: [
       'Busca una canción y ábrela: ves su tono original, el tono en que la cantaste y su cifrado.',
       'Con «Mi tono» (− / original / +) la pasas al tono que mejor te queda; si mediste tu rango vocal, la app te sugiere uno.',
       '«＋ Crear mi canción» para pegar la letra con acordes o subir un .txt / ChordPro.',
       'En «Medleys y sesiones» está cada servicio que cantaste; márcalo con ★ para guardarlo como medley y usa «Ensayar en mi tono».',
+      'En «🎧 Spotify» conecta tu cuenta (la primera vez te guía paso a paso), abre una de tus listas y pulsa «Traer al Repertorio con letra»; después puedes mandarlas a Proyección.',
     ],
-    tips: ['Haz un respaldo de vez en cuando en Cuenta y ajustes → Exportar.'],
-    problems: [{ q: 'No veo mis canciones en otro dispositivo', a: 'Inicia sesión en Cuenta y ajustes con la misma cuenta en los dos dispositivos: se sincronizan solas.' }],
+    tips: [
+      'Haz un respaldo de vez en cuando en Cuenta y ajustes → Exportar.',
+      'De Spotify solo se importa la lista de canciones: el audio no se puede descargar (va cifrado y sus reglas lo prohíben).',
+    ],
+    problems: [
+      { q: 'No veo mis canciones en otro dispositivo', a: 'Inicia sesión en Cuenta y ajustes con la misma cuenta en los dos dispositivos: se sincronizan solas.' },
+      { q: 'Spotify dice que no tengo permiso', a: 'Tu correo de Spotify tiene que estar en «User Management» de la app de Spotify del ministerio (máximo 5 personas, regla de Spotify).' },
+      { q: 'Una lista sale con 🔒', a: 'Desde 2026 Spotify solo deja leer las canciones de listas tuyas o colaborativas. En Spotify, agrega sus canciones a una lista tuya.' },
+    ],
   },
 
   himnario: {
@@ -246,6 +254,10 @@ export const FAQ: { q: string; a: string }[] = [
   {
     q: '¿Qué versiones de la Biblia puedo usar?',
     a: 'La Reina-Valera 1909 viene incluida (es de dominio público). Otras se importan en XML (OSIS, Zefania, OpenSong o USFX), solo si tu iglesia tiene derecho a usarlas.',
+  },
+  {
+    q: '¿Puedo bajar canciones de Spotify?',
+    a: 'No: el audio de Spotify va cifrado y sus reglas lo prohíben, aun con Premium. Sí puedes importar tus listas (título y artista) al Repertorio, con su letra, y a la Proyección.',
   },
   { q: '¿Hay app para la computadora?', a: 'Está en análisis una versión para Windows y Mac (ver docs/APP_ESCRITORIO.md). Mientras tanto, «Instalar» en Cuenta y ajustes la deja como app en tu compu.' },
 ];

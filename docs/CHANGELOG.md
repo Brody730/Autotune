@@ -872,3 +872,80 @@ flowchart LR
     PK --> Z[ZIP: pistas MP3/WAV · click · LRC/SRT ·<br/>MIDI marcas+letra+notas · REAPER .rpp · .pptx · LEEME]
     LY --> PR[📽 Proyección que sigue la pista]
 ```
+
+---
+
+## 2026-12-01 — Fase 6: 🎧 Spotify (importar listas de canciones)
+
+### Lo que se puede y lo que no
+- **No se descarga audio de Spotify**: va cifrado y sus reglas lo prohíben, aun con Premium. La app lo dice en pantalla y sugiere 🎚 Pistas con archivo propio o un multitrack comprado.
+- **Sí se importan las listas**: título, artista y duración.
+- **Reglas de la API de Spotify desde febrero de 2026** (revisadas en su guía de migración y en el registro de cambios de julio de 2026), para apps en modo de desarrollo:
+  - La cuenta dueña de la app debe ser **Premium**.
+  - Puede haber como máximo **5 personas** autorizadas por app.
+  - Solo se leen las canciones de listas **propias o colaborativas** (`GET /playlists/{id}/items`; `/tracks` se eliminó).
+  - La dirección de regreso debe ser HTTPS o `127.0.0.1` (no `localhost`).
+  - Abrirla a todos requiere que Spotify apruebe la app, cosa que en la práctica solo hace con empresas grandes. Por eso **cada ministerio registra su propia app de Spotify** y pega su *Client ID*.
+
+### Qué se agregó
+Pestaña **«🎧 Spotify»** en 🎵 Repertorio:
+1. **Configuración guiada**:
+   - Crear la app en developer.spotify.com con la cuenta Premium.
+   - Pegar la dirección de regreso; botón «Copiar» con la dirección exacta de esta app.
+   - Agregar los correos en «User Management».
+   - Pegar el *Client ID* (se revisa que tenga 32 caracteres).
+   - En `localhost` avisa que hay que abrir la app con `127.0.0.1`.
+2. **Conectar con Spotify**: inicio de sesión *Authorization Code + PKCE*, todo en el navegador, sin servidor ni *client secret*.
+   - Al volver, se cambia el código por el permiso, se limpia la dirección y se abre la pestaña.
+   - El permiso se renueva solo cuando vence.
+   - Mensajes claros cuando la cuenta no está autorizada (403), se cancela o hay límite de consultas (429).
+3. **Tus listas** y «Tus me gusta». Las listas de otros salen con 🔒 y la explicación (para importarlas, primero se copian a una lista propia en Spotify).
+4. **Canciones de la lista**: se eligen con casillas y se pueden filtrar. Tienen enlaces a Spotify (escuchar) y a YouTube (buscar el video para separarlo en Pistas). Acciones:
+   - **«＋ Traer al Repertorio con letra»**: crea las canciones en el Repertorio y busca su letra en LRCLIB. Avisa cuáles no tienen letra.
+   - **«📽 Agregar a Proyección»**: las que ya tienen letra entran al orden con sus diapositivas.
+   - **«📋 Copiar lista»**: para WhatsApp o el grupo de la banda.
+
+### Decisiones técnicas
+- Toda la comunicación es directa entre el navegador y Spotify. El permiso y el *Client ID* se guardan solo en ese dispositivo (`localStorage`).
+- **Se aceptan las dos formas de respuesta** de Spotify (antes y después del cambio de 2026), para no romperse con la transición:
+  - `items` o `tracks` en las listas.
+  - `item` o `track` en cada canción.
+  - Los episodios de podcast se ignoran.
+- El regreso de Spotify se reconoce solo si el `state` coincide con el guardado. Así, otro `?code=` en la dirección no se toca.
+
+### Archivos
+- Nuevos: `src/spotify/spotify.ts` (PKCE, permiso, API), `src/views/spotify/SpotifyTab.tsx`, `src/views/spotify/spotify.css`.
+- Modificados: `src/views/LibraryPanel.tsx` (pestaña), `src/app/Shell.tsx` (terminar el inicio de sesión al volver), `src/help/guides.ts`, `src/views/home/HomeView.tsx`.
+
+### Verificado (navegador, con Spotify y LRCLIB simulados)
+- **Configuración**: la guía muestra la dirección de regreso. Avisa en `localhost` y no deja «Conectar» ahí. Revisa el *Client ID*.
+- **Regreso de Spotify**:
+  - Pide el permiso con `grant_type`, `code`, `redirect_uri`, `client_id` y `code_verifier`.
+  - Guarda el permiso, limpia la dirección y lo usa como `Bearer` en las consultas.
+- **Listas**: «Domingo» (tuya, 3) se puede abrir; «Top Worship» (de Spotify) sale con 🔒.
+- **Canciones**: 2 canciones (se descartó un episodio de podcast) con duración y enlaces.
+- **Importar**: «Traer al Repertorio con letra» creó las 2 canciones y encontró 1 letra. «Agregar a Proyección» agregó la que tiene letra (2 diapositivas: Estrofa 1 / Coro) y avisó de la otra.
+- **Casos especiales**:
+  - Permiso vencido: se renovó con el *refresh token* y lo conservó.
+  - 403: muestra el mensaje de «User Management».
+  - `?error=access_denied`: «Cancelaste el permiso».
+  - Otro `?code` con un `state` ajeno: se ignora.
+- `npm run build` pasa.
+- **No verificado**: con una cuenta y una app reales de Spotify (requiere Premium y registrar la app).
+
+```mermaid
+sequenceDiagram
+    participant U as 🙋 Ministerio
+    participant A as App (navegador)
+    participant S as Spotify
+    participant L as LRCLIB
+    U->>S: crea su app (Premium) · registra la dirección · agrega correos
+    U->>A: pega el Client ID
+    A->>S: authorize (PKCE: code_challenge)
+    S-->>A: regresa con ?code&state
+    A->>S: token (code + code_verifier)
+    A->>S: /me · /me/playlists · /playlists/{id}/items
+    A->>A: canciones → Repertorio
+    A->>L: letra de cada canción
+    A->>A: → 📽 Proyección
+```

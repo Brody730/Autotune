@@ -33,7 +33,7 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 3 | 📽 Proyección tipo OpenLP: orden, diapositivas, pantalla del proyector, tema, PowerPoint/PDF/OpenLyrics | ✅ Hecha | PR #5 · en `main` |
 | 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | PR #6 · en `main` |
 | 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ✅ Hecha | PR #7 · en `main` |
-| 6 | Spotify (opcional): importar playlists como lista de canciones | ⏳ Siguiente | — |
+| 6 | Spotify (opcional): importar playlists como lista de canciones | ✅ Hecha | rama `claude/fase-6-spotify` |
 | — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
 
 Las fases 1–5 se subieron a `main` el 2026-12-01 (Vercel publica `main` sola en
@@ -72,13 +72,20 @@ Lo que quedó para después:
 - Cambiar tono/velocidad de un multitrack importado (habría que mandar las pistas al motor).
 - Ajustar los tiempos arrastrando sobre la forma de onda.
 
-### Fase 6 — Spotify (opcional, siguiente)
-- **No se puede descargar audio de Spotify** (va cifrado y sus términos lo prohíben, aun con Premium).
-- Sí se puede: iniciar sesión (OAuth PKCE) e **importar playlists** (título, artista, duración) al
-  Repertorio o a un servicio.
-- Límite 2026: en modo desarrollo cada app de Spotify permite **5 usuarios** y exige Premium; abrirla a
-  todos requiere aprobación de Spotify (empresas grandes). Opción: cada ministerio registra su propia
-  app de Spotify y pega su Client ID.
+### Fase 6 — Spotify ✅ (hecha)
+Pestaña «🎧 Spotify» en Repertorio (`src/views/spotify/SpotifyTab.tsx`, `src/spotify/spotify.ts`).
+- Cada ministerio registra su app en developer.spotify.com (Premium, máximo 5 correos) y pega el *Client ID*.
+- Inicio de sesión PKCE en el navegador, sin servidor.
+- Importa listas propias o colaborativas y «Tus me gusta» al Repertorio, con letra de LRCLIB, y a la Proyección.
+- **No hay audio**: no se puede (cifrado y prohibido).
+- **Falta probarla con una cuenta real** (se probó con Spotify simulado).
+- Para usarla en desarrollo hay que abrir la app con `http://127.0.0.1:5174/`, porque Spotify no acepta `localhost`.
+
+### Qué sigue después de las 6 fases
+1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
+2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
+3. **App de escritorio (Tauri)**, cuando se decida (abajo).
+4. **Servicios de la banda con lecturas y avisos**: hoy viven solo en el orden de proyección local. Implica cambiar el esquema de `band_events` en Supabase.
 
 ### App de escritorio (cuando se decida)
 Etapa 1: envolver la misma interfaz con **Tauri 2** + abrir el motor de pistas como *sidecar*.
@@ -111,6 +118,7 @@ src/
   projection/output.ts    → abrir la pantalla del proyector (se usa en Proyección y en Pistas)
   stems/exportPack.ts, zip.ts, stems.ts → 📦 paquete multitrack (WAV, click, MIDI, REAPER, ZIP)
   views/stems/ImportMultitrack.tsx, ExportPack.tsx → 📂 importar multitrack · diálogo del paquete
+  spotify/spotify.ts, views/spotify/ → 🎧 Spotify (PKCE, listas → Repertorio/Proyección)
 stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac;
                             1.1.0 agrega POST /align (letra por palabra con torchaudio MMS_FA)
 scripts/build-bible-pack.mjs → convierte una Biblia XML al paquete .json de la app
@@ -129,6 +137,7 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 | Pistas separadas | IndexedDB `lsa-tracks` (`src/stems/db.ts`) |
 | Biblias | IndexedDB `lsa-biblias` (`src/bible/store.ts`) |
 | Orden de proyección y tema | `localStorage` `lsa.proj` y `lsa.proj.bg` (`src/projection/store.ts`) |
+| Spotify (Client ID y permiso) | `localStorage` `lsa.spotify.client`, `lsa.spotify.token` (`src/spotify/spotify.ts`) |
 | Banda, bóveda, servicios | Supabase (`supabase/bands.sql`) + copia local |
 
 ## Cómo probar
@@ -164,4 +173,5 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 - Letra y karaoke con una canción real separada por el motor (se probó con una pista sintética).
 - Alineación automática con el modelo real (descarga ~1.2 GB la primera vez); abrir el .rpp en REAPER y el MIDI en Ableton.
 - Los motores ya instalados no se actualizan solos: hay que volver a correr el instalador para tener `/align`.
+- Spotify con una cuenta y una app reales (Premium; se probó con respuestas simuladas).
 - Motor de pistas: instalación completa en una PC limpia.

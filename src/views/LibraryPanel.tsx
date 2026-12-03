@@ -13,14 +13,16 @@ import {
 import { KeyRef, SessionRecord, store, useStore } from '../lib/store';
 import { NewSongEditor } from './NewSong';
 import { usePanelEmbedded } from './panelEmbed';
+import { SpotifyTab } from './spotify/SpotifyTab';
 import { baseKeyOf, SheetView, SongDetail } from './SongDetail';
 
-type Tab = 'songs' | 'medleys' | 'recordings';
+type Tab = 'songs' | 'medleys' | 'spotify' | 'recordings';
 const mk = (k: KeyRef): MusicalKey => ({ ...k, confidence: 1 });
 
 const TAB_LABELS: [Tab, string][] = [
   ['songs', '🎵 Canciones'],
   ['medleys', '🔗 Medleys y sesiones'],
+  ['spotify', '🎧 Spotify'],
   ['recordings', '⏺ Grabaciones'],
 ];
 
@@ -28,9 +30,12 @@ export function LibraryPanel({
   notation,
   onClose,
   tabs = ['songs', 'medleys', 'recordings'],
+  spotifyNotice,
 }: {
   notation: Notation;
   onClose(): void;
+  /** Resultado del regreso de Spotify ('' = conectado, texto = error). */
+  spotifyNotice?: string;
   /** Pestañas que se muestran (Repertorio: canciones y medleys; Grabaciones: solo grabaciones). */
   tabs?: Tab[];
 }) {
@@ -75,6 +80,8 @@ export function LibraryPanel({
         <SongList notation={notation} onOpen={setOpenSong} />
       ) : tab === 'medleys' ? (
         <SessionList notation={notation} onOpen={setOpenSession} onSong={setOpenSong} />
+      ) : tab === 'spotify' ? (
+        <SpotifyTab notice={spotifyNotice} />
       ) : (
         <RecordingList />
       )}
