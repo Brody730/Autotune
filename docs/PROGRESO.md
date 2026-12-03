@@ -33,10 +33,10 @@ decisiones y diagrama Mermaid). La interfaz está en español (México).
 | 3 | 📽 Proyección tipo OpenLP: orden, diapositivas, pantalla del proyector, tema, PowerPoint/PDF/OpenLyrics | ✅ Hecha | PR #5 · en `main` |
 | 4 | Letra sincronizada (karaoke) en 🎚 Pistas + diapositivas que avanzan con la pista | ✅ Hecha | PR #6 · en `main` |
 | 5 | Exportar multitrack completo + importar multitrack propio + alineación automática | ✅ Hecha | PR #7 · en `main` |
-| 6 | Spotify (opcional): importar playlists como lista de canciones | ✅ Hecha | rama `claude/fase-6-spotify` |
+| 6 | Spotify (opcional): importar playlists como lista de canciones | ✅ Hecha | PR #8 · en `main` |
 | — | App de escritorio (Tauri 2, Rust) | 📝 Solo análisis | [`APP_ESCRITORIO.md`](APP_ESCRITORIO.md) |
 
-Las fases 1–5 se subieron a `main` el 2026-12-01 (Vercel publica `main` sola en
+Las fases 1–6 se subieron a `main` (2026-12-01/02) (Vercel publica `main` sola en
 https://autotune-nu.vercel.app).
 
 ## Qué sigue (detalle de lo pendiente)
@@ -159,7 +159,7 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 
 - `main` se publica sola en Vercel. Cada fase se hizo en su rama (`claude/…`) con su PR y una vista
   previa de Vercel; las ramas van una encima de la otra (fase 1 → 2 → 3).
-- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4) y #7 (Fase 5) en `Brody730/Autotune`; todas ya en `main`.
+- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4), #7 (Fase 5) y #8 (Fase 6) en `Brody730/Autotune`; todas ya en `main`.
   Cada fase nueva sale de `main` en su propia rama `claude/…`.
 - La carpeta principal `C:\Users\Jozet\Desktop\AutoTune` se actualizó con `git pull` + `npm install`
   el 2026-12-01 (estaba en una versión vieja de `main`). Para traer lo nuevo: `git -C <carpeta> pull`.
