@@ -85,7 +85,7 @@ Pestaña «🎧 Spotify» en Repertorio (`src/views/spotify/SpotifyTab.tsx`, `sr
 Pedido: proyectar la letra y tocar la pista al mismo tiempo. En 📽 Proyección cada canción se vincula con una pista de
 🎚 Pistas; «▶ Tocar con su pista» (tecla P) suena la mezcla y las diapositivas avanzan solas con sus tiempos;
 «Al terminar, tocar la siguiente» encadena el servicio. Código: `src/projection/trackPlayer.ts`,
-`src/views/projection/TrackControls.tsx`. Rama `claude/proyeccion-con-pista`.
+`src/views/projection/TrackControls.tsx`. PR #9 · en `main`.
 
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
@@ -165,7 +165,7 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 
 - `main` se publica sola en Vercel. Cada fase se hizo en su rama (`claude/…`) con su PR y una vista
   previa de Vercel; las ramas van una encima de la otra (fase 1 → 2 → 3).
-- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4), #7 (Fase 5) y #8 (Fase 6) en `Brody730/Autotune`; todas ya en `main`.
+- PRs: #3 (Fase 1), #4 (Fase 2), #5 (Fase 3), #6 (Fase 4), #7 (Fase 5), #8 (Fase 6) y #9 (pista en Proyección) en `Brody730/Autotune`; todas ya en `main`.
   Cada fase nueva sale de `main` en su propia rama `claude/…`.
 - La carpeta principal `C:\Users\Jozet\Desktop\AutoTune` se actualizó con `git pull` + `npm install`
   el 2026-12-01 (estaba en una versión vieja de `main`). Para traer lo nuevo: `git -C <carpeta> pull`.
