@@ -1319,3 +1319,35 @@ flowchart LR
   tiempo). Los botones de descarga (`releases/latest/download/…`) apuntan solos a la nueva versión.
 - Pendiente del dueño en Supabase: pegar `supabase/feedback.sql` y cambiar las plantillas de correo (Magic Link y
   Confirm signup) para que incluyan `{{ .Token }}`.
+
+## 2026-12-03 — ▶ Iniciar el culto desde la línea del tiempo y 🎚 mezcla de la pista en Proyección
+
+### Cambio
+- **▶ Iniciar culto** en la barra del tiempo: la línea del tiempo arranca a la hora real (se recuerda la planeada y se
+  avisa «Empezó N min tarde») y se pone la primera parte.
+  - **⏭ Siguiente: <parte>** (o tecla **N**): pasa al siguiente elemento del orden. Con diapositivas → en vivo; con pista →
+    la toca (la anterior se quita); momento sin diapositivas (Ofrenda, Oración…) → en la pantalla solo el fondo.
+  - **⏱** tiempo transcurrido, «vamos N min atrasados/adelantados» según la parte en la que van, y **⏹ Terminar** (logo
+    y regresa la hora planeada). Si se recarga la página, el culto sigue en curso (hasta 6 h).
+  - El orden y la barra marcan la parte actual (aunque sea un momento sin diapositivas).
+- **🎚 Mezcla en vivo** en la caja «Pista» de Proyección: volumen general, **🎤 Sin voz** con un clic y «Mezcla» con cada
+  instrumento (Voz, Batería, Bajo, Guitarra, Piano, Otros o los de un multitrack) con volumen, **M** (silenciar) y
+  **S** (solo). «↺ Todas» quita silencios y solos; **💾 Guardar mezcla** la guarda en la pista (también en 🎚 Pistas;
+  el solo no se guarda). El volumen general se recuerda.
+
+### Archivos afectados
+- Nuevo: `src/projection/service.ts`.
+- `src/projection/store.ts` (`run`, `cursor`, `startRun`, `endRun`, `setCursor`; `goLive` mueve el cursor),
+  `src/projection/trackPlayer.ts`, `src/stems/player.ts` (`setMaster`), `src/views/projection/Timeline.tsx`,
+  `TrackControls.tsx`, `ProjectionPanel.tsx` (tecla N), `projection.css`, `src/help/guides.ts`.
+
+### Verificado (navegador, pista de prueba de 3 instrumentos)
+- ▶ Iniciar → Bienvenida (solo fondo), cronómetro, «✓ A tiempo», «Empezó 43 min antes (estaba a las 10:00)».
+- N, N → el canto con pista: sonó y puso la primera diapositiva; «Siguiente: Ofrenda».
+- 🎤 Sin voz → Voz en M; S en Bajo → Batería atenuada; 💾 Guardar mezcla → la pista quedó con `vocals: 0`.
+- N → Ofrenda: la pista se quitó y la pantalla quedó en «Fondo». ⏹ Terminar → logo y la hora regresó a 10:00.
+- **No verificado**: oír la mezcla con una pista real (se revisó el estado, no el sonido).
+
+## 2026-12-03 — Versión 0.1.2 de la app de escritorio
+
+- Versión **0.1.2** (`package.json`, `tauri.conf.json`, `Cargo.toml`) con ▶ Iniciar culto y la 🎚 mezcla en vivo; etiqueta `v0.1.2`.

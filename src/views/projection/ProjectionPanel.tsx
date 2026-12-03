@@ -27,6 +27,7 @@ import { importPptx, pptxTexts, slidesFromImages } from '../../projection/pptxIm
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
 import { playOrLoad } from '../../projection/trackPlayer';
+import { nextPart } from '../../projection/service';
 import { IS_DESKTOP, pptxToImages } from '../../platform/desktop';
 import { AutoLyricsButton, AutoLyricsEmpty, AutoLyricsStatus } from './AutoLyrics';
 import { Dialog } from './Dialog';
@@ -62,6 +63,7 @@ export default function ProjectionPanel() {
   const [dropping, setDropping] = useState(false);
   const [view, setView] = useState<'orden' | 'timeline'>('orden');
   const startTime = useProj((s) => s.startTime);
+  const cursor = useProj((s) => s.cursor);
   const startOf = useMemo(() => {
     const m = new Map<string, number>();
     for (const r of layout(items).rows) m.set(r.item.id, r.start);
@@ -95,6 +97,7 @@ export default function ProjectionPanel() {
       else if (k === 'Escape') proj.setMode('normal');
       else if (k === 'p' || k === 'P') void playOrLoad(proj.get().selected);
       else if (k === 'r' || k === 'R') proj.queueRepeat(null);
+      else if ((k === 'n' || k === 'N') && proj.get().run) void nextPart();
       else return;
       e.preventDefault();
     };
@@ -241,7 +244,7 @@ export default function ProjectionPanel() {
           {items.length ? (
             <ol className="proj-items">
               {items.map((it, i) => (
-                <li key={it.id} className={`${item?.id === it.id ? 'on' : ''} ${live?.itemId === it.id ? 'live' : ''}`}>
+                <li key={it.id} className={`${item?.id === it.id ? 'on' : ''} ${(cursor ?? live?.itemId) === it.id ? 'live' : ''}`}>
                   <button className="proj-item-main" onClick={() => proj.select(it.id)}>
                     <span aria-hidden>{it.type === 'moment' ? momentIcon(it.title) : TYPE_ICON[it.type]}</span>
                     <span className="proj-item-title">
@@ -379,7 +382,7 @@ export default function ProjectionPanel() {
             <span className="eyebrow">Sigue</span>
             {nextSlide ? <p>{nextSlide.text}</p> : <p className="muted-text">—</p>}
           </div>
-          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · P tocar/pausar la pista · R repetir esta parte · B negro · T solo fondo · L logo · Esc volver</p>
+          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · P tocar/pausar la pista · R repetir esta parte · N siguiente parte del culto · B negro · T solo fondo · L logo · Esc volver</p>
         </section>
       </div>
 

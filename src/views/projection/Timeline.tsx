@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ProjItem } from '../../projection/model';
 import { proj, useProj } from '../../projection/store';
+import { endService, nextPart, nextPartId, startService } from '../../projection/service';
 import { clockAt, fmtDuration, layout, minutesOf, minutesSinceStart, MOMENTS, momentIcon, newMoment, pace, Row, TEMPLATE } from '../../projection/timeline';
 
 /**
@@ -23,9 +24,12 @@ function useNow(startTime: string): number {
   return now;
 }
 
+/** Parte en la que vamos: la que se eligió con ⏭ o la última que se puso en vivo. */
+const useCurrent = () => useProj((s) => s.cursor ?? s.live?.itemId ?? null);
+
 function PaceChip({ rows, now }: { rows: Row[]; now: number }) {
-  const live = useProj((s) => s.live);
-  const p = pace(rows, live?.itemId ?? null, now);
+  const current = useCurrent();
+  const p = pace(rows, current, now);
   if (!p) return null;
   if (p.kind === 'late') return <span className="tl-pace late">⏱ Vamos {p.minutes} min atrasados</span>;
   if (p.kind === 'early') return <span className="tl-pace early">⏱ Vamos {p.minutes} min adelantados</span>;
@@ -36,27 +40,46 @@ function PaceChip({ rows, now }: { rows: Row[]; now: number }) {
 export function TimelineBar({ onOpen }: { onOpen(): void }) {
   const items = useProj((s) => s.items);
   const startTime = useProj((s) => s.startTime);
-  const live = useProj((s) => s.live);
+  const current = useCurrent();
   const selected = useProj((s) => s.selected);
+  const run = useProj((s) => s.run);
   const { rows, total } = useMemo(() => layout(items), [items]);
   const now = useNow(startTime);
   if (!items.length || total <= 0) return null;
+  const nextId = run ? nextPartId() : null;
+  const next = nextId ? items.find((i) => i.id === nextId) : null;
   const top = rows.filter((r) => r.depth === 0);
   const nowPct = now >= 0 && now <= total ? (now / total) * 100 : null;
 
   return (
     <div className="tl-bar">
       <div className="tl-bar-head">
+        {run ? (
+          <>
+            <button className="cta small-cta" onClick={() => void nextPart()} disabled={!next} title="Pasar a la siguiente parte del culto (N)">
+              {next ? `⏭ Siguiente: ${next.title}` : '🏁 Es la última parte'}
+            </button>
+            <Elapsed since={run.startedAt} />
+            <button className="ctl small" onClick={() => confirm('¿Terminar el culto? La pantalla queda con el logo.') && void endService()}>
+              ⏹ Terminar
+            </button>
+          </>
+        ) : (
+          <button className="cta small-cta" onClick={() => void startService()} title="La línea del tiempo arranca ahora y se pone la primera parte">
+            ▶ Iniciar culto
+          </button>
+        )}
         <button className="ctl small" onClick={onOpen} title="Ver y editar la línea del tiempo">
           🕒 {startTime} – {clockAt(startTime, total)} · {fmtDuration(total)}
         </button>
         <PaceChip rows={rows} now={now} />
-        {now < 0 && now > -180 ? <span className="muted-text">Empieza en {fmtDuration(-now)}</span> : null}
+        {run && run.planned !== startTime ? <LateStart planned={run.planned} started={startTime} /> : null}
+        {!run && now < 0 && now > -180 ? <span className="muted-text">Empieza en {fmtDuration(-now)}</span> : null}
       </div>
       <div className="tl-track" role="list">
         {top.map((r) => {
           const kids = r.children ? rows.filter((x) => r.children!.includes(x.item.id)) : [];
-          const on = live?.itemId === r.item.id || kids.some((k) => k.item.id === live?.itemId);
+          const on = current === r.item.id || kids.some((k) => k.item.id === current);
           return (
             <div
               key={r.item.id}
@@ -74,7 +97,7 @@ export function TimelineBar({ onOpen }: { onOpen(): void }) {
                   {kids.map((k) => (
                     <span
                       key={k.item.id}
-                      className={`tl-kid ${live?.itemId === k.item.id ? 'live' : ''}`}
+                      className={`tl-kid ${current === k.item.id ? 'live' : ''}`}
                       style={{ flexGrow: Math.max(k.end - k.start, 0.3) }}
                       title={`${clockAt(startTime, k.start)} · ${k.item.title}`}
                       onClick={(e) => {
@@ -95,11 +118,36 @@ export function TimelineBar({ onOpen }: { onOpen(): void }) {
   );
 }
 
+/** ⏱ Tiempo desde que se inició el culto. */
+function Elapsed({ since }: { since: number }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const id = window.setInterval(() => tick((n) => n + 1), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const ss = String(s % 60).padStart(2, '0');
+  return <span className="tl-elapsed">⏱ {h ? `${h}:${String(m).padStart(2, '0')}` : m}:{ss}</span>;
+}
+
+/** «Empezó 7 min tarde» (comparado con la hora planeada). */
+function LateStart({ planned, started }: { planned: string; started: string }) {
+  const toMin = (t: string) => {
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const d = toMin(started) - toMin(planned);
+  if (Math.abs(d) < 1 || Math.abs(d) > 300) return null;
+  return <span className="muted-text">Empezó {Math.abs(d)} min {d > 0 ? 'tarde' : 'antes'} (estaba a las {planned})</span>;
+}
+
 /** Editor completo: hora, título, minutos y notas de cada parte; arrastrar para reordenar. */
 export function TimelineEditor({ onSlides, onAdd }: { onSlides(id: string): void; onAdd(what: 'song' | 'bible' | 'text' | 'ppt'): void }) {
   const items = useProj((s) => s.items);
   const startTime = useProj((s) => s.startTime);
-  const live = useProj((s) => s.live);
+  const current = useCurrent();
   const { rows, total } = useMemo(() => layout(items), [items]);
   const now = useNow(startTime);
   const [drag, setDrag] = useState<string | null>(null);
@@ -196,7 +244,7 @@ export function TimelineEditor({ onSlides, onAdd }: { onSlides(id: string): void
         <ol className="tl-rows" onDragOver={(e) => e.preventDefault()}>
           {rows.map((r, index) => {
             const it = r.item;
-            const isLive = live?.itemId === it.id;
+            const isLive = current === it.id;
             const past = now >= r.end && now - r.end < 600;
             return (
               <li

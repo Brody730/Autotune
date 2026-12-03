@@ -1,6 +1,6 @@
 [package]
 name = "live-stage-assistant"
-version = "0.1.1"
+version = "0.1.2"
 description = "Live Stage Assistant — app de escritorio"
 edition = "2021"
 

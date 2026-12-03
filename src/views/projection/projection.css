@@ -1061,3 +1061,93 @@
     margin-left: 14px;
   }
 }
+
+/* ── ▶ Culto en curso ── */
+.tl-bar-head .cta.small-cta {
+  margin-top: 0;
+}
+.tl-elapsed {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  color: var(--red);
+}
+
+/* ── 🎚 Mezcla de la pista en vivo ── */
+.proj-mix {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.proj-mix-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.proj-mix-master {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 110px;
+  min-width: 0;
+}
+.proj-mix-master input,
+.proj-mix-row input[type='range'] {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--amber);
+}
+.proj-mix-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.35);
+}
+.proj-mix-row {
+  display: grid;
+  grid-template-columns: minmax(0, 92px) 26px 26px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+.proj-mix-row.silent .proj-mix-name,
+.proj-mix-row.silent input {
+  opacity: 0.4;
+}
+.proj-mix-name {
+  font-size: 0.82rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mix-btn {
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mix-btn.on.mute {
+  background: var(--red);
+  border-color: var(--red);
+  color: #fff;
+}
+.mix-btn.on.solo {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #1a1206;
+}
+.proj-mix-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.proj-mix-foot:empty {
+  display: none;
+}

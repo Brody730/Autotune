@@ -123,6 +123,14 @@ los momentos con `block` (Alabanza y adoración, 30 min) contienen los cantos qu
 (`startTime`) se guarda con el orden. Plantilla de culto, arrastrar para reordenar (`proj.moveTo`), barra con la hora
 actual y «vamos N min atrasados» (compara lo que está en vivo con su hora planeada).
 
+### Extra (2026-12-03) — ▶ Iniciar culto y 🎚 mezcla en vivo ✅
+- **Culto en curso** (`src/projection/service.ts`, `proj.startRun/endRun/setCursor`, `run` y `cursor` en el store): ▶ Iniciar
+  (la línea arranca a esa hora; se recuerda la planeada), ⏭ Siguiente parte / tecla N (diapositivas, pista o solo fondo
+  en un momento), ⏱ tiempo transcurrido, ⏹ Terminar (logo y hora planeada).
+- **Mezcla** (`trackPlayer.ts`: `mix`, `master`, `toggleMute/toggleSolo/setStemVolume/toggleVoice/saveMix`;
+  `StemPlayer.setMaster`; `MixPanel` en `TrackControls.tsx`): volumen general, 🎤 Sin voz, M/S/volumen por instrumento,
+  💾 Guardar mezcla en la pista (el solo no se guarda).
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.

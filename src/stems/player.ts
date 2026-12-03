@@ -59,6 +59,11 @@ export class StemPlayer {
     return out;
   }
 
+  /** Volumen general (todas las pistas juntas). */
+  setMaster(value: number) {
+    this.master.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
+  }
+
   setGain(name: string, value: number) {
     this.gains.get(name)?.gain.setTargetAtTime(value, this.ctx.currentTime, 0.015);
   }

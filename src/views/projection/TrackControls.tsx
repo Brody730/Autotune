@@ -1,7 +1,22 @@
 import { useState } from 'react';
 import { ProjItem } from '../../projection/model';
 import { proj } from '../../projection/store';
-import { loadItem, playPause, seek, setAutoNext, stop, unload, useTrackPlayer } from '../../projection/trackPlayer';
+import {
+  loadItem,
+  playPause,
+  resetMix,
+  saveMix,
+  seek,
+  setAutoNext,
+  setMasterVolume,
+  setStemVolume,
+  stop,
+  toggleMute,
+  toggleSolo,
+  toggleVoice,
+  unload,
+  useTrackPlayer,
+} from '../../projection/trackPlayer';
 import { useTracks } from '../../stems/db';
 import { initialSync, slidesWithTimes } from '../../stems/lyricSync';
 import { fmtTime } from '../../stems/notes';
@@ -117,11 +132,84 @@ export function TrackBar() {
           >
             <span style={{ width: `${pct}%` }} />
           </div>
+          <MixPanel />
           <label className="proj-inline">
             <input type="checkbox" checked={tp.autoNext} onChange={(e) => setAutoNext(e.target.checked)} />
             Al terminar, tocar la siguiente canción del orden con pista
           </label>
         </>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * 🎚 Mezcla en vivo de la pista que suena: volumen general, «Sin voz» con un
+ * clic y, abierta, cada instrumento con su volumen, M (silencio) y S (solo).
+ */
+function MixPanel() {
+  const tp = useTrackPlayer();
+  const [open, setOpen] = useState(false);
+  if (!tp.mix.length) return null;
+  const voice = tp.mix.find((m) => m.name === 'vocals') ?? tp.mix.find((m) => /voz|vocal|voice/i.test(m.label));
+  const anySolo = tp.mix.some((m) => m.solo);
+  const changed = tp.mix.some((m) => m.mute || m.solo);
+  return (
+    <div className="proj-mix">
+      <div className="proj-mix-top">
+        <label className="proj-mix-master" title="Volumen general">
+          <span aria-hidden>{tp.master === 0 ? '🔇' : '🔊'}</span>
+          <input type="range" min={0} max={1.5} step={0.05} value={tp.master} onChange={(e) => setMasterVolume(Number(e.target.value))} aria-label="Volumen general" />
+        </label>
+        {voice ? (
+          <button className={`ctl small ${voice.mute ? 'active' : ''}`} onClick={toggleVoice} title="Quitar o regresar la voz principal (para que cante el equipo)">
+            {voice.mute ? '🎤 Regresar voz' : '🎤 Sin voz'}
+          </button>
+        ) : null}
+        <button className={`ctl small ${open ? 'active' : ''}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+          🎚 Mezcla
+        </button>
+      </div>
+      {open ? (
+        <div className="proj-mix-rows">
+          {tp.mix.map((m) => {
+            const silent = anySolo ? !m.solo : m.mute;
+            return (
+              <div key={m.name} className={`proj-mix-row ${silent ? 'silent' : ''}`}>
+                <span className="proj-mix-name" title={m.label}>
+                  {m.emoji} {m.label}
+                </span>
+                <button className={`mix-btn ${m.mute ? 'on mute' : ''}`} onClick={() => toggleMute(m.name)} title="Silenciar" aria-pressed={m.mute}>
+                  M
+                </button>
+                <button className={`mix-btn ${m.solo ? 'on solo' : ''}`} onClick={() => toggleSolo(m.name)} title="Solo: escuchar solo esta" aria-pressed={m.solo}>
+                  S
+                </button>
+                <input
+                  type="range"
+                  min={0}
+                  max={1.5}
+                  step={0.05}
+                  value={m.vol}
+                  onChange={(e) => setStemVolume(m.name, Number(e.target.value))}
+                  aria-label={`Volumen de ${m.label}`}
+                />
+              </div>
+            );
+          })}
+          <div className="proj-mix-foot">
+            {changed ? (
+              <button className="ctl small" onClick={resetMix}>
+                ↺ Todas
+              </button>
+            ) : null}
+            {tp.mixDirty ? (
+              <button className="ctl small" onClick={() => void saveMix()} title="Que esta pista se cargue siempre con esta mezcla (también en 🎚 Pistas)">
+                💾 Guardar mezcla
+              </button>
+            ) : null}
+          </div>
+        </div>
       ) : null}
     </div>
   );

@@ -21,6 +21,10 @@ interface Persisted {
   selected: string | null;
   /** 🕒 Hora en que empieza el culto («10:00»), para la línea del tiempo. */
   startTime: string;
+  /** ▶ Culto en curso: cuándo se inició (ms) y la hora que estaba planeada antes de iniciar. */
+  run: { startedAt: number; planned: string } | null;
+  /** Parte del culto en la que vamos (lo último en vivo, o un momento como la Ofrenda). */
+  cursor: string | null;
 }
 
 /**
@@ -80,6 +84,9 @@ function load(): State {
     logoText: p.logoText ?? 'Bienvenidos',
     selected: p.selected ?? null,
     startTime: /^\d{1,2}:\d{2}$/.test(p.startTime ?? '') ? p.startTime! : '10:00',
+    // Un culto iniciado hace más de 6 horas ya terminó
+    run: p.run && Date.now() - p.run.startedAt < 6 * 3600_000 ? p.run : null,
+    cursor: p.cursor ?? null,
     live: null,
     mode: 'normal',
     bgImage: bg,
@@ -92,8 +99,8 @@ const listeners = new Set<() => void>();
 
 function persist() {
   try {
-    const { items, theme, linesPerSlide, logoText, selected, startTime } = state;
-    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected, startTime }));
+    const { items, theme, linesPerSlide, logoText, selected, startTime, run, cursor } = state;
+    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected, startTime, run, cursor }));
   } catch {
     /* sin espacio: se queda en memoria */
   }
@@ -249,6 +256,20 @@ export const proj = {
       live: state.live && ids.has(state.live.itemId) ? state.live : null,
     });
   },
+  /** ▶ Iniciar el culto: la línea del tiempo arranca ahora (se recuerda la hora planeada). */
+  startRun() {
+    const d = new Date();
+    set({ run: { startedAt: d.getTime(), planned: state.startTime }, startTime: `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`, cursor: null });
+  },
+  /** ⏹ Terminar: regresa la hora planeada. */
+  endRun() {
+    set({ startTime: state.run?.planned ?? state.startTime, run: null, cursor: null });
+  },
+  /** Ir a una parte sin diapositivas (Ofrenda, Oración…): en la pantalla queda solo el fondo. */
+  setCursor(id: string | null) {
+    controlling = true;
+    set({ cursor: id, selected: id ?? state.selected, mode: 'clear' });
+  },
   setStartTime(t: string) {
     if (/^\d{1,2}:\d{2}$/.test(t)) set({ startTime: t });
   },
@@ -264,7 +285,7 @@ export const proj = {
     controlling = true;
     // Otra canción: lo que se iba a repetir ya no aplica
     const repeat = state.repeat && state.repeat.itemId !== itemId ? null : state.repeat;
-    set({ live: { itemId, idx }, selected: itemId, mode: 'normal', repeat }, { save: true });
+    set({ live: { itemId, idx }, selected: itemId, mode: 'normal', repeat, cursor: itemId }, { save: true });
   },
   /** Siguiente diapositiva; al final de un elemento pasa al siguiente. */
   next() {
