@@ -95,6 +95,34 @@ Pedido: proyectar la letra y tocar la pista al mismo tiempo. En 📽 Proyección
   Supabase Realtime, canal `lsa-remote:CÓDIGO`. Falta probar con un celular real.
 - Idea para después: control remoto **sin internet** (servidor en la red local desde Rust, solo en la app de escritorio).
 
+### Extra (2026-12-03) — ✨ letra automática, login con código y descarga desde la web ✅
+- **✨ Generar letra** (`src/projection/autoLyrics.ts`, `src/views/projection/AutoLyrics.tsx`): una canción de la Proyección
+  sin diapositivas busca su letra sola (la de su pista, o LRCLIB por título limpio y artista), nombra Estrofas/Coro/Final por
+  las estrofas que se repiten y, con pista y motor abierto, la alinea con la voz para que avance sola. Lo encontrado se
+  guarda también en la pista. `slidesWithTimes` ya no parte una estrofa a la mitad y reparte parejo (6 → 3 + 3).
+- **Login con código** (`src/lib/auth.ts` `verifyEmailCode`, `src/views/AccountPanel.tsx`): en la app de escritorio el
+  enlace del correo abría la web; ahora se escribe el código de 6 dígitos. Google se oculta en escritorio. **Falta que el
+  dueño cambie las plantillas de correo en Supabase** (ver `CUENTAS_Y_PUBLICACION.md`).
+- **Inicio**: «En camino / App para la compu» se cambió por botones de descarga (`src/views/DesktopDownload.tsx`); el botón
+  📱 Control remoto ya se ve como los demás. En Cuenta, «Instalar la app» ofrece la app de escritorio en computadoras.
+
+### Extra (2026-12-03) — 📊 PowerPoint de la prédica, ❤ apoyar y 💬 comentarios ✅
+- **📊 PowerPoint** en Proyección (`src/projection/pptxImport.ts`, lector ZIP `src/lib/unzip.ts`, imágenes en IndexedDB
+  `src/projection/media.ts`): botón o arrastrar el .pptx al orden. Web: texto + foto/fondo de cada diapositiva con el tema.
+  App de escritorio en Windows con PowerPoint: `src-tauri/src/pptx.rs` le pide a PowerPoint (COM, PowerShell sin ventana)
+  un PNG por diapositiva → idéntica (`Slide.full`). Diapositivas ocultas fuera. Las imágenes no viajan en «Guardar orden».
+- **❤ Apoyar**: tarjeta en Inicio debajo de la bienvenida y «Apoyar el proyecto» en el menú. La app de escritorio ahora sí
+  trae el enlace (`VITE_DONATE_URL` en el workflow) y abre los enlaces externos en el navegador (`open_url`).
+- **💬 Enviar comentarios** (`src/views/Feedback.tsx`, `src/lib/feedback.ts`): menú, Inicio y Ayuda. Tabla `feedback`
+  en Supabase (`supabase/feedback.sql`, **falta que el dueño la cree**); sin ella, se manda por correo.
+
+### Extra (2026-12-03) — 🕒 Línea del tiempo del culto ✅
+`src/projection/timeline.ts` (cálculo) y `src/views/projection/Timeline.tsx` (editor + barra). Cada elemento del orden
+tiene `minutes` y `note`; hay un tipo nuevo `moment` (Ofrenda, Oración, Prédica…, sin diapositivas: `next()` los salta) y
+los momentos con `block` (Alabanza y adoración, 30 min) contienen los cantos que siguen. La hora de inicio
+(`startTime`) se guarda con el orden. Plantilla de culto, arrastrar para reordenar (`proj.moveTo`), barra con la hora
+actual y «vamos N min atrasados» (compara lo que está en vivo con su hora planeada).
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
@@ -199,3 +227,8 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 - Spotify con una cuenta y una app reales (Premium; se probó con respuestas simuladas).
 - Motor de pistas: instalación completa en una PC limpia (también desde el botón de la app de escritorio).
 - App de escritorio: instalar con el `setup.exe` y usarla un servicio completo; reconocimiento por voz dentro de la app.
+- ✨ Generar letra con una pista real y el motor abierto (la alineación; sin motor se probó la búsqueda en el navegador).
+- Entrar con el código en la app de escritorio (requiere las plantillas con `{{ .Token }}` en Supabase).
+- 📊 PowerPoint con prédicas reales (fuentes raras, videos, animaciones: solo se ve el estado final de cada diapositiva)
+  y la copia idéntica dentro de la app instalada (se probó el script de PowerPoint aparte y el resultado en el navegador).
+- 💬 Comentarios guardados en Supabase (falta crear la tabla); abrir enlaces externos desde la app instalada.

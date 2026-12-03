@@ -6,7 +6,8 @@ import { Hymn } from '../hymnal/model';
 import { songSlides, uid } from '../projection/model';
 import { proj } from '../projection/store';
 import { completeLogin as completeSpotifyLogin } from '../spotify/spotify';
-import { DONATE_URL } from '../lib/config';
+import { DONATE_URL, showDonations } from '../lib/config';
+import { FeedbackHost, openFeedback } from '../views/Feedback';
 import { fmtDuration } from '../lib/recordings';
 import { useLive, useLiveStatus } from '../live/LiveProvider';
 import { MicSelect, NotationToggle } from '../live/controls';
@@ -197,6 +198,7 @@ export function Shell() {
       {s.jamMode === 'listen' ? <JamListen /> : null}
       {tour ? <Tour onClose={() => setTour(false)} /> : null}
       <ToastView />
+      <FeedbackHost />
     </div>
   );
 }
@@ -233,6 +235,22 @@ function NavList({ current }: { current: SectionId }) {
           ))}
         </div>
       ))}
+      <div className="nav-group nav-extra">
+        <button className="nav-item" onClick={() => openFeedback()}>
+          <span className="nav-icon" aria-hidden>
+            💬
+          </span>
+          <span className="nav-text">Enviar comentarios</span>
+        </button>
+        {showDonations ? (
+          <a className="nav-item nav-support" href={DONATE_URL} target="_blank" rel="noreferrer">
+            <span className="nav-icon" aria-hidden>
+              ❤
+            </span>
+            <span className="nav-text">Apoyar el proyecto</span>
+          </a>
+        ) : null}
+      </div>
     </div>
   );
 }

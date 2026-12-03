@@ -14,10 +14,55 @@
    ```
    La clave *anon* es pública por diseño (va dentro de la app); la protección la da el `schema.sql`. **Nunca** pongas la `service_role` key.
 5. **Authentication → URL Configuration**: en *Site URL* y *Redirect URLs* agrega `http://localhost:5174` y, al publicar, tu dominio.
-6. (Opcional) **Authentication → Providers → Google**: actívalo con un *OAuth Client* de Google Cloud Console. Sin esto, funciona el inicio de sesión por enlace al correo.
-7. Reinicia `npm run dev`.
+6. (Opcional) **Authentication → Providers → Google**: actívalo con un *OAuth Client* de Google Cloud Console. Sin esto, funciona el inicio de sesión por correo. En la app de escritorio no se muestra Google (abriría la web): ahí se entra con el código del correo.
+7. **Correos en español con código** (obligatorio para la app de escritorio): ver «Plantillas de correo» abajo.
+8. Reinicia `npm run dev`.
+
+### Plantillas de correo (Authentication → Emails → Templates)
+
+La app pide un correo con `signInWithOtp`. En la web sirve el enlace; en la **app de escritorio** el enlace abre el
+navegador (no la app), así que se entra con el **código** (`verifyOtp`, tipo `email`). Para eso las plantillas tienen
+que incluir `{{ .Token }}`. Hay que cambiar **dos**: *Magic Link* (cuentas que ya existen) y *Confirm signup* (la
+primera vez de cada correo).
+
+**Magic Link** · Asunto: `Tu código para entrar: {{ .Token }}`
+
+```html
+<h2>Live Stage Assistant</h2>
+<p>Hola, este es tu código para entrar:</p>
+<p style="font-size:30px;font-weight:bold;letter-spacing:6px;margin:16px 0">{{ .Token }}</p>
+<p>Escríbelo en la app. Vence en 1 hora.</p>
+<p>¿Estás en el navegador? También puedes <a href="{{ .ConfirmationURL }}">entrar con este enlace</a>.</p>
+<p style="color:#888;font-size:12px">Si tú no lo pediste, ignora este correo.</p>
+```
+
+**Confirm signup** · Asunto: `Bienvenido: tu código es {{ .Token }}`: el mismo HTML, cambiando la primera línea por
+`<p>¡Bienvenido! Este es tu código para crear tu cuenta:</p>`.
+
+### Correos que llegan a Spam
+
+Con el SMTP de Gmail (`smtp.gmail.com`, contraseña de aplicación) los primeros correos suelen caer en Spam: la cuenta
+es nueva y el correo trae enlaces a `supabase.co`. Ayuda:
+- Asunto y texto en español, con el código visible (las plantillas de arriba), y nombre del remitente «Live Stage Assistant».
+- Marcar «No es spam» en los primeros correos (Gmail aprende).
+- La app avisa «¿No llega? Revisa Spam o Promociones».
+- Lo definitivo: un **dominio propio** con SPF/DKIM (por ejemplo con Brevo o Resend, que tienen plan gratis) y usarlo
+  como remitente en *Authentication → SMTP Settings*.
+- *Rate Limits → Emails per hour*: subirlo a 50 (Gmail permite ~500 al día).
 
 Sin estos pasos la app funciona igual en **modo local** (todo en el dispositivo, sin cuenta).
+
+### Comentarios de la gente (💬 Enviar comentarios)
+
+Pega [`supabase/feedback.sql`](../supabase/feedback.sql) en **SQL Editor → Run** (una sola vez). Crea la tabla `feedback`:
+cualquiera puede enviar (con o sin cuenta) y nadie puede leer desde la app. Los comentarios se ven en
+**Table Editor → feedback** (tipo, mensaje, contacto, sección, web/escritorio); la columna `done` es para marcar los
+atendidos. Sin la tabla (o sin internet) la app ofrece mandarlo por correo a `livestageassistant.app@gmail.com`.
+
+### Donaciones en la app de escritorio
+
+El enlace de Ko-fi va en `.github/workflows/desktop.yml` (`VITE_DONATE_URL`, es público). En la web sale de la variable
+`VITE_DONATE_URL` de Vercel.
 
 ## 2. Qué se sincroniza
 

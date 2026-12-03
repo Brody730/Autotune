@@ -1,6 +1,7 @@
 import { go, SECTIONS } from '../../app/sections';
 import { GuideBody } from '../../help/HelpDrawer';
 import { FAQ, GUIDES } from '../../help/guides';
+import { openFeedback } from '../Feedback';
 
 /** ❔ Ayuda: las guías de todas las secciones en un solo lugar + preguntas frecuentes. */
 export function HelpView({ onTour }: { onTour(): void }) {
@@ -9,6 +10,12 @@ export function HelpView({ onTour }: { onTour(): void }) {
       <div className="help-actions">
         <button className="cta" onClick={onTour}>
           ▶ Ver el recorrido de bienvenida
+        </button>
+        <button className="ctl" onClick={() => openFeedback('error')}>
+          🐞 Reportar un error
+        </button>
+        <button className="ctl" onClick={() => openFeedback('mejora')}>
+          💡 Proponer una mejora
         </button>
       </div>
 

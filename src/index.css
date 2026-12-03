@@ -2283,6 +2283,23 @@ select {
   align-items: center;
   text-decoration: none;
 }
+.text-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: var(--amber);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.text-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.email-form .cta {
+  margin-top: 0;
+  padding: 0 18px;
+}
 .small-note {
   font-size: 0.85rem;
 }

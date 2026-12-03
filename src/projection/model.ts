@@ -6,13 +6,18 @@ import { simplify, splitSections } from '../hymnal/model';
  * editables. Aquí están los tipos y los generadores de diapositivas.
  */
 
-export type ItemType = 'song' | 'hymn' | 'bible' | 'text';
+/** `moment`: un momento del culto (Ofrenda, Oración, Prédica…) para la línea del tiempo; puede no proyectar nada. */
+export type ItemType = 'song' | 'hymn' | 'bible' | 'text' | 'moment';
 
 export interface Slide {
   /** Sección a la que pertenece («Estrofa 1», «Coro», «Juan 3:16-17»…). */
   section: string;
   /** Texto de la diapositiva (renglones separados por \n). */
   text: string;
+  /** Imagen (PowerPoint importado): id en `projection/media.ts`. Con texto va de fondo. */
+  image?: string;
+  /** La imagen ES la diapositiva (copia exacta de PowerPoint): se ve completa y sin texto encima. */
+  full?: boolean;
 }
 
 export interface ProjItem {
@@ -28,6 +33,12 @@ export interface ProjItem {
   timing?: (number | null)[];
   /** Pista de 🎚 Pistas de donde salió (para actualizarla en lugar de duplicarla). */
   trackId?: string;
+  /** 🕒 Minutos que dura en el culto (si falta, se calcula: `timeline.ts`). */
+  minutes?: number;
+  /** Quién lo dirige o notas («Pastor Juan», «Toca: Ana»). */
+  note?: string;
+  /** Momento que es un bloque («Alabanza, 30 min»): lo que sigue hasta el próximo momento va adentro. */
+  block?: boolean;
 }
 
 export type BgPreset = 'black' | 'navy' | 'wine' | 'forest' | 'sunrise' | 'image';

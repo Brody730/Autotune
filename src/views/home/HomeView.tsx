@@ -4,13 +4,11 @@ import { useBand } from '../../band/bandStore';
 import { HelpDrawer } from '../../help/HelpDrawer';
 import { GUIDES } from '../../help/guides';
 import { useLiveStatus } from '../../live/LiveProvider';
+import { IS_DESKTOP } from '../../platform/desktop';
+import { DesktopDownload } from '../DesktopDownload';
+import { SupportCard } from '../Feedback';
 
 const KIND: Record<string, string> = { servicio: 'Servicio', ensayo: 'Ensayo', evento: 'Evento' };
-
-/** Lo que viene en las siguientes fases (para que se vea hacia dónde va la app). */
-const SOON = [
-  { icon: '💻', label: 'App para la compu', text: 'Versión de escritorio con Rust (Windows y Mac), en análisis.' },
-];
 
 function fmtDate(iso: string): string {
   const d = new Date(`${iso}T12:00:00`);
@@ -54,11 +52,13 @@ export function HomeView() {
           <button className="ctl" onClick={() => go('servicios')}>
             ⛪ Preparar un servicio
           </button>
-          <a className="ctl" href="#/control" title="Maneja desde el celular la proyección que está en la compu">
+          <button className="ctl" onClick={() => (window.location.hash = '#/control')} title="Maneja desde el celular la proyección que está en la compu">
             📱 Control remoto
-          </a>
+          </button>
         </div>
       </section>
+
+      <SupportCard />
 
       {active.length ? (
         <div className="home-status" role="status">
@@ -123,24 +123,25 @@ export function HomeView() {
         </section>
       ))}
 
-      <section className="home-group">
-        <h2>En camino</h2>
-        <div className="home-cards soon">
-          {SOON.map((x) => (
-            <article key={x.label} className="home-card soon">
-              <div className="home-card-main">
-                <span className="home-card-icon" aria-hidden>
-                  {x.icon}
-                </span>
-                <b>
-                  {x.label} <span className="badge-soon">Pronto</span>
-                </b>
-                <span>{x.text}</span>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
+      {IS_DESKTOP ? null : (
+        <section className="home-group">
+          <h2>App para la compu</h2>
+          <article className="home-desktop">
+            <span className="home-card-icon" aria-hidden>
+              💻
+            </span>
+            <div>
+              <b>
+                Live Stage Assistant para Windows, Mac y Linux <span className="badge-new">Nuevo</span>
+              </b>
+              <p className="muted-text">
+                La misma app, con el Motor de pistas automático (sin ventana negra) y la pantalla del proyector directo en la segunda pantalla.
+              </p>
+              <DesktopDownload />
+            </div>
+          </article>
+        </section>
+      )}
 
       {help ? <HelpDrawer section={help} onClose={() => setHelp(null)} /> : null}
     </div>

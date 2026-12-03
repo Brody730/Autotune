@@ -1,4 +1,5 @@
 import { CSSProperties, useLayoutEffect, useRef } from 'react';
+import { useMediaUrl } from './media';
 import { BACKGROUNDS, estimateFontRatio, FONTS, Theme } from './model';
 import { Mode } from './store';
 
@@ -16,6 +17,8 @@ export function SlideView({
   logoText = '',
   fill = false,
   className = '',
+  image,
+  full = false,
 }: {
   text: string | null;
   footer?: string;
@@ -26,12 +29,18 @@ export function SlideView({
   /** Ocupar todo el contenedor (pantalla de salida) en lugar de 16:9 / 4:3 fijo. */
   fill?: boolean;
   className?: string;
+  /** Imagen propia de la diapositiva (PowerPoint importado). */
+  image?: string;
+  /** La imagen es la diapositiva completa: sin texto ni tema encima. */
+  full?: boolean;
 }) {
+  const imgUrl = useMediaUrl(image);
   const box = useRef<HTMLDivElement>(null);
   const txt = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
 
-  const shown = mode === 'logo' ? logoText : mode === 'normal' ? text ?? '' : '';
+  const ownImage = mode !== 'black' && mode !== 'logo' && imgUrl;
+  const shown = mode === 'logo' ? logoText : mode === 'normal' && !(full && ownImage) ? text ?? '' : '';
   const body = theme.upper ? shown.toUpperCase() : shown;
 
   // Ajustar el tamaño de letra al espacio (y volver a ajustar si cambia el tamaño)
@@ -61,7 +70,11 @@ export function SlideView({
   const bg: CSSProperties =
     mode === 'black'
       ? { background: '#000' }
-      : theme.bg === 'image' && bgImage
+      : ownImage && full
+        ? { background: `#000 url(${imgUrl}) center / contain no-repeat` }
+        : ownImage
+          ? { backgroundImage: `url(${imgUrl})`, backgroundSize: 'cover', backgroundPosition: 'center' }
+          : theme.bg === 'image' && bgImage
         ? { backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }
         : { background: BACKGROUNDS[theme.bg === 'image' ? 'navy' : theme.bg].css };
 
@@ -71,7 +84,11 @@ export function SlideView({
       className={`slide ${fill ? 'fill' : ''} ${className}`}
       style={{ ...bg, aspectRatio: fill ? undefined : theme.aspect === '4:3' ? '4 / 3' : '16 / 9' }}
     >
-      {mode !== 'black' && theme.bg === 'image' && bgImage ? <div className="slide-dim" style={{ opacity: theme.dim }} /> : null}
+      {ownImage && !full && body ? (
+        <div className="slide-dim" style={{ opacity: Math.max(theme.dim, 0.35) }} />
+      ) : !ownImage && mode !== 'black' && theme.bg === 'image' && bgImage ? (
+        <div className="slide-dim" style={{ opacity: theme.dim }} />
+      ) : null}
       <div
         ref={txt}
         className={`slide-text ${theme.shadow ? 'shadow' : ''}`}
@@ -79,7 +96,7 @@ export function SlideView({
       >
         <div>{body}</div>
       </div>
-      {mode === 'normal' && theme.footer && footer && text ? (
+      {mode === 'normal' && theme.footer && footer && body ? (
         <div ref={foot} className="slide-footer" style={{ color: theme.color, fontFamily: FONTS[theme.font].css, textAlign: theme.align }}>
           {footer}
         </div>

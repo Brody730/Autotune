@@ -1,11 +1,13 @@
 import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Notation } from '../audio/music';
-import { signInWithEmail, signInWithGoogle, signOut, useAuth, useProviders } from '../lib/auth';
+import { signInWithEmail, signInWithGoogle, signOut, useAuth, useProviders, verifyEmailCode } from '../lib/auth';
 import { cloudEnabled, DONATE_LABEL, DONATE_URL, showDonations } from '../lib/config';
 import { store, useStore, useSyncState } from '../lib/store';
 import { Panel } from './LibraryPanel';
 import { noteLabel } from './SongDetail';
 import { useInstallPrompt } from '../lib/install';
+import { IS_DESKTOP } from '../platform/desktop';
+import { DesktopDownload, thisOs } from './DesktopDownload';
 
 export function AccountPanel({
   notation,
@@ -24,21 +26,43 @@ export function AccountPanel({
   const profile = useStore((d) => d.profile);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [testing, setTesting] = useState(false);
   const install = useInstallPrompt();
   const providers = useProviders();
 
-  const sendLink = async (e: FormEvent) => {
-    e.preventDefault();
+  const sendLink = async (e?: FormEvent) => {
+    e?.preventDefault();
     setErr(null);
+    setBusy(true);
     try {
       await signInWithEmail(email.trim());
       setSent(true);
+      setCode('');
     } catch (x) {
       setErr((x as Error).message);
+    } finally {
+      setBusy(false);
     }
   };
+
+  const checkCode = async (e: FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setBusy(true);
+    try {
+      await verifyEmailCode(email.trim(), code);
+    } catch (x) {
+      setErr((x as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // En la app de escritorio Google abriría la web (no regresa a la app): ahí solo con correo
+  const google = providers?.google && !IS_DESKTOP;
 
   return (
     <Panel title="Cuenta" onClose={onClose}>
@@ -69,7 +93,7 @@ export function AccountPanel({
           ) : (
             <>
               <p className="muted-text">Crea tu cuenta gratis para tener tu repertorio, tus tonos y tus medleys en todos tus dispositivos.</p>
-              {providers?.google ? (
+              {google ? (
                 <>
                   <button className="cta google" onClick={() => void signInWithGoogle().catch((x) => setErr((x as Error).message))}>
                     Continuar con Google
@@ -80,12 +104,43 @@ export function AccountPanel({
                 <div className="or">Entra con tu correo, sin contraseña:</div>
               )}
               {sent ? (
-                <p className="ok-text">📧 Te enviamos un enlace a {email}. Ábrelo en este dispositivo para entrar.</p>
+                <>
+                  <p className="ok-text">
+                    📧 Te enviamos un correo a <b>{email}</b>.{' '}
+                    {IS_DESKTOP ? 'Escribe aquí el código que viene en él:' : 'Abre el enlace en este dispositivo, o escribe aquí el código que viene en él:'}
+                  </p>
+                  <form className="email-form" onSubmit={checkCode}>
+                    <input
+                      className="code-input"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      required
+                      autoFocus
+                      placeholder="123456"
+                      maxLength={12}
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/[^\d\s]/g, ''))}
+                    />
+                    <button className="cta" type="submit" disabled={busy || code.replace(/\D/g, '').length < 6}>
+                      Entrar
+                    </button>
+                  </form>
+                  <p className="muted-text small-note">
+                    ¿No llega? Revisa <b>Spam</b> o <b>Promociones</b> (y márcalo como «No es spam»).{' '}
+                    <button className="text-btn" disabled={busy} onClick={() => void sendLink()}>
+                      Enviar otro
+                    </button>{' '}
+                    ·{' '}
+                    <button className="text-btn" onClick={() => (setSent(false), setErr(null))}>
+                      Cambiar correo
+                    </button>
+                  </p>
+                </>
               ) : (
                 <form className="email-form" onSubmit={sendLink}>
                   <input type="email" required placeholder="tu@correo.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-                  <button className="ctl" type="submit">
-                    Enviar enlace
+                  <button className="ctl" type="submit" disabled={busy}>
+                    {IS_DESKTOP ? 'Enviar código' : 'Enviar enlace'}
                   </button>
                 </form>
               )}
@@ -134,9 +189,22 @@ export function AccountPanel({
 
         {/* ── Instalar ───────────────── */}
         <section className="acard">
-          <h3>Instalar la app</h3>
-          <p className="muted-text">Funciona en celular, tablet y computadora, también sin internet (excepto la búsqueda de canciones).</p>
-          {install.canPrompt ? (
+          <h3>{IS_DESKTOP ? 'App de escritorio' : 'Instalar la app'}</h3>
+          {IS_DESKTOP ? (
+            <p className="ok-text">✓ Estás usando la app de escritorio. Tus datos de aquí son aparte de los del navegador: entra con tu cuenta para tenerlos en los dos.</p>
+          ) : (
+            <p className="muted-text">Funciona en celular, tablet y computadora, también sin internet (excepto la búsqueda de canciones).</p>
+          )}
+          {IS_DESKTOP ? null : thisOs() ? (
+            <>
+              <p className="muted-text">
+                <b>Recomendado en la compu:</b> la app de escritorio (Motor de pistas automático y proyector en la segunda pantalla).
+              </p>
+              <DesktopDownload compact />
+              <p className="muted-text">O instálala desde el navegador:</p>
+            </>
+          ) : null}
+          {IS_DESKTOP ? null : install.canPrompt ? (
             <button className="cta" onClick={() => void install.prompt()}>
               ⬇ Instalar Live Stage Assistant
             </button>

@@ -92,6 +92,8 @@ jobs:
           # Opcionales: sin ellos la app funciona sin cuentas ni control remoto
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Público (sale en la app): el botón «❤ Apoyar»
+          VITE_DONATE_URL: https://ko-fi.com/brody730
         run: npx tauri build ${{ matrix.args }}
 
       - name: Subir a la versión

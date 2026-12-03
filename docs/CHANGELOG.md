@@ -1156,3 +1156,166 @@ sequenceDiagram
     T->>P: goLive(coro)
     P-->>S: state
 ```
+
+## 2026-12-03 — ✨ Letra automática en Proyección, login con código y descarga de la app desde la web
+
+### Cambio
+- **✨ Generar letra** en 📽 Proyección: si una canción no tiene diapositivas, la letra se busca sola al abrirla (o con el
+  botón). Orden: letra de su pista (🎚 Pistas) → texto de sus diapositivas → LRCLIB por título limpio
+  («"OVEJA DE TU PRADO" Con Notas Para Guitarra» → «OVEJA DE TU PRADO») y artista, y si no, solo por título.
+  - Secciones: las estrofas (renglones en blanco) que se repiten; el **Coro** es la repetida que trae el título (si no,
+    la que más se repite); un último renglón repetido es **Final**; las demás **Estrofa 1, 2…**. Así funciona 🔁 Repetir.
+  - Con pista y el Motor de pistas abierto: alinea la letra con la voz (`/align`) y las diapositivas avanzan solas. Los
+    tiempos de LRCLIB solo se usan si la pista dura lo mismo (±4 s) que esa grabación.
+  - Lo encontrado se guarda en la pista (karaoke de 🎚 Pistas). Al vincular una pista sin tiempos se corre solo.
+- `slidesWithTimes`: corta por sección, **estrofa** o pausa larga y reparte cada bloque en diapositivas parejas.
+- **Login con código de 6 dígitos** (web y escritorio). En la app de escritorio el enlace del correo abría la web: ahora
+  se escribe el código. Google no se muestra en escritorio. Mensajes de error de Supabase en español. Aviso «¿No llega?
+  Revisa Spam o Promociones», «Enviar otro» y «Cambiar correo».
+- **Inicio**: la tarjeta «En camino — App para la compu (en análisis)» se cambió por «App para la compu» con botones de
+  descarga (el del sistema detectado primero). No aparece dentro de la app de escritorio.
+- **Inicio**: «📱 Control remoto» era un enlace (subrayado, morado); ahora es un botón como los demás.
+- **Cuenta → Instalar la app**: en computadoras recomienda la app de escritorio; dentro de la app dice que ya la estás usando.
+- Ayuda: FAQ de la app para la compu, ✨ Generar letra y el login con código.
+- Docs: plantillas de correo en español con `{{ .Token }}` y qué hacer si los correos caen en Spam (`CUENTAS_Y_PUBLICACION.md`).
+
+### Archivos afectados
+- Nuevos: `src/projection/autoLyrics.ts`, `src/views/projection/AutoLyrics.tsx`, `src/views/DesktopDownload.tsx`.
+- `src/stems/lyricSync.ts` (`stanza`, `slidesWithTimes`), `src/views/projection/ProjectionPanel.tsx`, `TrackControls.tsx`,
+  `projection.css`, `src/lib/auth.ts`, `src/views/AccountPanel.tsx`, `src/views/home/HomeView.tsx`, `src/app/shell.css`,
+  `src/index.css`, `src/help/guides.ts`, `docs/CUENTAS_Y_PUBLICACION.md`, `docs/PROGRESO.md`.
+
+### Verificado (navegador)
+- «"OVEJA DE TU PRADO" Con Notas Para Guitarra» / Armando Escalona sin diapositivas → encontró *Oveja de Tu Prado — Fernel
+  Monroy* y armó: Estrofa 1 · Coro (3 + 3) · Estrofa 1 · Coro · Coro · Final.
+- Una canción que no existe → «No encontré la letra…» con «Intentar de nuevo».
+- Login: «Enviar enlace» → pantalla del código; un código equivocado → «El código no es válido o ya venció».
+- Inicio: botones de descarga y 📱 Control remoto (abre `#/control`). `npm run build` y `npm run build:desktop` pasan.
+- **No verificado**: la alineación con el motor (no estaba abierto) y la pantalla de login dentro de la app de escritorio
+  (la app instalada estaba abierta y WebView2 no deja abrir otra en modo de prueba).
+
+```mermaid
+flowchart TD
+    A[Canción sin diapositivas] --> B{¿Su pista trae letra?}
+    B -- sí --> E
+    B -- no --> C{¿Tiene diapositivas?}
+    C -- sí --> E
+    C -- no --> D[LRCLIB: título limpio + artista → solo título]
+    D --> S[Estrofas: Coro / Estrofa n / Final]
+    S --> E{¿Pista + motor con /align?}
+    E -- sí --> F[Alinear con la voz → tiempos]
+    E -- no --> G[Sin tiempos: se pasan a mano]
+    F --> H[slidesWithTimes → diapositivas que avanzan solas]
+    G --> H
+```
+
+## 2026-12-03 — 📊 Importar el PowerPoint de la prédica, ❤ apoyar al inicio y 💬 enviar comentarios
+
+### Cambio
+- **📊 PowerPoint en Proyección**: botón «📊 PowerPoint» en el orden, o arrastrar el `.pptx` encima. Entra como un elemento
+  más (📢) con una diapositiva por diapositiva, numeradas con su título.
+  - **Web**: se lee el `.pptx` en el navegador (ZIP + XML, sin librerías). De cada diapositiva: el texto de sus cuadros
+    (sin número, fecha ni pie) y una imagen (la foto grande, o el fondo de la diapositiva/diseño/patrón). Con texto, la
+    imagen va de fondo oscurecida; sin texto, completa. Se usa el tema de la app.
+  - **App de escritorio en Windows con PowerPoint**: el propio PowerPoint exporta cada diapositiva a PNG de 1920 px
+    (`src-tauri/src/pptx.rs`, PowerShell + COM, sin ventana) y se proyectan **idénticas** (`Slide.full`). Si no hay
+    PowerPoint, se usa la forma web. También abre `.ppt` viejos.
+  - Las diapositivas ocultas no se traen. Las imágenes se guardan en IndexedDB (`lsa-proj-media`), se borran al quitar el
+    elemento y no viajan en «💾 Guardar orden». «✎ Editar texto» conserva las imágenes si no cambia la cantidad.
+- **❤ Apoyar el proyecto**: tarjeta en Inicio, justo debajo de la bienvenida, y «❤ Apoyar el proyecto» al final del menú.
+  Los instaladores ahora traen el enlace (`VITE_DONATE_URL` en `desktop.yml`); antes la app de escritorio no lo mostraba.
+- **💬 Enviar comentarios**: en el menú, en Inicio y en Ayuda («🐞 Reportar un error», «💡 Proponer una mejora»). Tipo,
+  mensaje y contacto opcional; se agrega la sección y el sistema. Se guarda en la tabla `feedback` de Supabase
+  (`supabase/feedback.sql`: insertar sí, leer no); si falla, ofrece mandarlo por correo ya escrito.
+- **App de escritorio**: los enlaces a otros sitios (Ko-fi, Spotify, correo) se abren en el navegador de la compu
+  (comando `open_url`, solo http/https/mailto).
+
+### Archivos afectados
+- Nuevos: `src/lib/unzip.ts`, `src/projection/pptxImport.ts`, `src/projection/media.ts`, `src-tauri/src/pptx.rs`,
+  `src/lib/feedback.ts`, `src/views/Feedback.tsx`, `supabase/feedback.sql`.
+- `src/projection/model.ts` (`Slide.image`, `Slide.full`), `SlideView.tsx`, `store.ts`, `OutputWindow.tsx`,
+  `ProjectionPanel.tsx`, `projection.css`, `src/platform/desktop.ts`, `src/main.tsx`, `src-tauri/src/lib.rs`,
+  `src/app/Shell.tsx`, `src/app/shell.css`, `src/views/home/HomeView.tsx`, `src/views/help/HelpView.tsx`,
+  `src/help/guides.ts`, `.github/workflows/desktop.yml`, docs.
+
+### Verificado
+- PowerPoint de prueba (5 diapositivas: título, versículo con fondo, una oculta, una foto, puntos):
+  - Script de PowerPoint en esta PC: 4 PNG en 2 s, idénticos, sin la oculta; PowerPoint se cerró solo.
+  - Web: 4 diapositivas con su texto; el fondo y la foto como imagen; sin la oculta ni el número suelto.
+  - Copia idéntica (con los PNG de PowerPoint): miniaturas, «En vivo» y la pantalla del proyector muestran la imagen sin
+    texto encima.
+- Inicio con la tarjeta de apoyo y el menú con «Enviar comentarios» / «Apoyar el proyecto».
+- Comentarios sin la tabla creada → «Enviarlo por correo» con el texto ya escrito.
+- `npm run build`, `npm run build:desktop` y `cargo check` pasan.
+- **No verificado**: dentro de la app instalada (estaba abierta), con prédicas reales y con la tabla `feedback` creada.
+
+```mermaid
+flowchart TD
+    A[📊 .pptx de la prédica] --> B{¿App de escritorio en Windows?}
+    B -- sí --> C[pptx_to_images: PowerPoint exporta PNG por diapositiva]
+    C -- ok --> D[Diapositivas idénticas · full]
+    C -- sin PowerPoint --> E
+    B -- no --> E[Leer el ZIP en el navegador]
+    E --> F[Texto de los cuadros + foto o fondo]
+    F --> G[Diapositivas con el tema de la app]
+    D --> H[(IndexedDB lsa-proj-media)]
+    G --> H
+    H --> I[Miniaturas · En vivo · Proyector]
+```
+
+## 2026-12-03 — 🕒 Línea del tiempo del culto en Proyección
+
+### Cambio
+- Botón **«🕒 Línea del tiempo»** en Proyección: el orden se ve como el programa del culto, con la hora de cada parte, y
+  se edita ahí mismo (título, minutos y notas de cada renglón; arrastrar ⠿ o ↑ ↓ para mover; ✕ para quitar).
+  - **Empieza a las…** (hora del culto) → cada parte calcula su hora; arriba: a qué hora termina y cuánto dura.
+  - **Momentos** con un clic: Bienvenida, Alabanza y adoración, Oración, Ofrenda, Anuncios, Lectura de la Biblia, Prédica,
+    Santa Cena, Despedida, u otro escrito a mano. No proyectan nada (al pasar con → se saltan) salvo que se les ponga
+    texto con ✎.
+  - **Bloques**: «Alabanza y adoración» (30 min) es un bloque; los cantos que quedan debajo van dentro de su tiempo y se
+    ve «3 cantos · 15 min de 30 min · caben 15 min más» (o «se pasa N min», en rojo). Cualquier momento puede volverse
+    bloque (▤ Bloque).
+  - **📋 Plantilla de culto**: Bienvenida · Alabanza y adoración (30) · Oración · Ofrenda · Anuncios · Prédica (40) ·
+    Despedida; los cantos que ya estaban quedan dentro de la alabanza y los avisos/PowerPoint después de la prédica.
+  - Minutos por omisión: canto 5 (o lo que dura su letra con pista), Biblia 3, aviso 2, PowerPoint 40, momento 5.
+- **Barra del tiempo** arriba de las diapositivas: cada parte a lo ancho según lo que dura, los cantos dentro del bloque,
+  lo que está en vivo en rojo, una línea roja con la hora actual y **«⏱ Vamos N min atrasados / adelantados»** o
+  «✓ A tiempo». Clic en una parte la elige; clic en la hora abre la línea del tiempo.
+- En el orden, cada elemento muestra su hora.
+- `💾 Guardar orden` guarda también la hora de inicio.
+
+### Archivos afectados
+- Nuevos: `src/projection/timeline.ts`, `src/views/projection/Timeline.tsx`.
+- `src/projection/model.ts` (`moment`, `minutes`, `note`, `block`), `src/projection/store.ts` (`startTime`, `moveTo`,
+  `setStartTime`, `replaceItems`), `ProjectionPanel.tsx`, `AutoLyrics.tsx`, `projection.css`, `src/help/guides.ts`.
+
+### Verificado (navegador)
+- 3 cantos + plantilla → quedaron dentro de «Alabanza y adoración» (15 de 30 min) y la Oración a las 10:35.
+- Cambiar un canto a 12 min → las horas se recorren solas (10:17, 10:22) y el bloque marca 22 de 30.
+- `moveTo` (lo que usa arrastrar): mover la Oración arriba y regresarla.
+- Con el culto empezado hace 32 min y el 2.º canto en vivo: «⏱ Vamos 18 min atrasados», la línea roja de la hora y el
+  canto en rojo en la barra. A 600 px de ancho no hay desplazamiento a los lados.
+- `npm run build` pasa.
+
+```mermaid
+flowchart LR
+    S[Empieza 10:00] --> B[👋 Bienvenida 5]
+    B --> A[🎶 Alabanza y adoración · bloque 30]
+    A --> A1[🎵 Canto 1]
+    A --> A2[🎵 Canto 2]
+    A --> A3[🎵 Canto 3]
+    A --> O[🙏 Oración 5]
+    O --> F[💝 Ofrenda 5]
+    F --> N[📢 Anuncios 5]
+    N --> P[🎤 Prédica 40]
+    P --> D[🤝 Despedida 5]
+    D --> E[🏁 11:35]
+```
+
+## 2026-12-03 — Versión 0.1.1 de la app de escritorio
+
+- `package.json`, `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml` pasan a **0.1.1**; la etiqueta `v0.1.1` arma los
+  instaladores con todo lo de este día (letra automática, login con código, PowerPoint, apoyo, comentarios, línea del
+  tiempo). Los botones de descarga (`releases/latest/download/…`) apuntan solos a la nueva versión.
+- Pendiente del dueño en Supabase: pegar `supabase/feedback.sql` y cambiar las plantillas de correo (Magic Link y
+  Confirm signup) para que incluyan `{{ .Token }}`.

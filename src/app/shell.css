@@ -439,21 +439,60 @@ div.home-card-main {
 .home-card-help:hover {
   background: var(--amber-soft);
 }
-.home-card.soon {
-  border-style: dashed;
-  background: transparent;
+.home-desktop {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel-solid);
 }
-.badge-soon {
+.home-desktop b {
+  font-size: 1.02rem;
+}
+.home-desktop p {
+  margin: 4px 0 10px;
+  max-width: 620px;
+  line-height: 1.5;
+}
+.badge-new {
   font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--cyan);
-  border: 1px solid rgba(89, 208, 255, 0.4);
+  color: var(--amber);
+  border: 1px solid var(--amber);
   border-radius: 999px;
   padding: 1px 6px;
   vertical-align: middle;
   margin-left: 4px;
+}
+.dl-desktop {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.dl-desktop a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  white-space: nowrap;
+}
+.dl-desktop .cta {
+  margin-top: 0;
+  color: #1a1206;
+  height: 40px;
+  padding: 0 18px;
+}
+.dl-desktop .ctl {
+  height: 40px;
+}
+.dl-desktop.compact .cta,
+.dl-desktop.compact .ctl {
+  height: 36px;
 }
 
 /* Ayuda */
@@ -593,4 +632,142 @@ div.home-card-main {
   .home-setlist {
     columns: 1;
   }
+}
+
+/* ── ❤ Apoyar y 💬 comentarios ── */
+.help-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.nav-extra {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+a.nav-item {
+  text-decoration: none;
+}
+.nav-support .nav-icon {
+  color: #ff5e7a;
+}
+.nav-support:hover {
+  color: #ff8fa3;
+}
+.home-support {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 18px;
+  padding: 16px 20px;
+  border: 1px solid rgba(255, 94, 122, 0.35);
+  border-radius: 14px;
+  background: linear-gradient(100deg, rgba(255, 94, 122, 0.1), rgba(255, 176, 46, 0.06));
+}
+.home-support > div:first-of-type {
+  flex: 1 1 320px;
+}
+.home-support b {
+  font-size: 1.02rem;
+}
+.home-support p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+.home-support-heart {
+  font-size: 1.8rem;
+  color: #ff5e7a;
+}
+.home-support-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.home-support-btns a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  margin-top: 0;
+  height: 44px;
+  padding: 0 18px;
+}
+.home-support-btns .ctl {
+  height: 44px;
+}
+.fb-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+  background: var(--panel-solid);
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 18px 20px;
+  text-align: left;
+}
+.fb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.fb-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.fb-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fb-dialog p {
+  margin: 6px 0 0;
+}
+.fb-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fb-dialog textarea,
+.fb-contact input {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: #000;
+  color: var(--text);
+  font: inherit;
+  padding: 10px 12px;
+}
+.fb-dialog textarea:focus,
+.fb-contact input:focus {
+  outline: none;
+  border-color: var(--amber);
+}
+.fb-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.fb-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.fb-foot .cta {
+  margin-top: 0;
+}
+.fb-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 0 4px;
+}
+.fb-done a.cta {
+  text-decoration: none;
+  margin-top: 0;
 }

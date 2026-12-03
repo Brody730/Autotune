@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
+import { deleteMediaOf } from './media';
 import { DEFAULT_THEME, ProjItem, Slide, Theme } from './model';
 import { repeatTarget, sectionSpans, spanAt } from './sections';
 
@@ -18,6 +19,8 @@ interface Persisted {
   linesPerSlide: number;
   logoText: string;
   selected: string | null;
+  /** 🕒 Hora en que empieza el culto («10:00»), para la línea del tiempo. */
+  startTime: string;
 }
 
 /**
@@ -76,6 +79,7 @@ function load(): State {
     linesPerSlide: p.linesPerSlide ?? 4,
     logoText: p.logoText ?? 'Bienvenidos',
     selected: p.selected ?? null,
+    startTime: /^\d{1,2}:\d{2}$/.test(p.startTime ?? '') ? p.startTime! : '10:00',
     live: null,
     mode: 'normal',
     bgImage: bg,
@@ -88,8 +92,8 @@ const listeners = new Set<() => void>();
 
 function persist() {
   try {
-    const { items, theme, linesPerSlide, logoText, selected } = state;
-    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected }));
+    const { items, theme, linesPerSlide, logoText, selected, startTime } = state;
+    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected, startTime }));
   } catch {
     /* sin espacio: se queda en memoria */
   }
@@ -210,6 +214,7 @@ export const proj = {
     set({ items, live });
   },
   removeItem(id: string) {
+    void deleteMediaOf(id);
     const items = state.items.filter((i) => i.id !== id);
     set({
       items,
@@ -225,10 +230,33 @@ export const proj = {
     [items[i], items[j]] = [items[j], items[i]];
     set({ items });
   },
+  /** Mover a una posición (arrastrar en la línea del tiempo). */
+  moveTo(id: string, index: number) {
+    const i = findIdx(id);
+    if (i < 0) return;
+    const items = [...state.items];
+    const [it] = items.splice(i, 1);
+    const to = index > i ? index - 1 : index; // ya se quitó de su lugar
+    items.splice(Math.max(0, Math.min(to, items.length)), 0, it);
+    set({ items });
+  },
+  /** Reemplazar el orden completo (plantilla de culto), sin borrar imágenes. */
+  replaceItems(items: ProjItem[]) {
+    const ids = new Set(items.map((i) => i.id));
+    set({
+      items,
+      selected: state.selected && ids.has(state.selected) ? state.selected : items[0]?.id ?? null,
+      live: state.live && ids.has(state.live.itemId) ? state.live : null,
+    });
+  },
+  setStartTime(t: string) {
+    if (/^\d{1,2}:\d{2}$/.test(t)) set({ startTime: t });
+  },
   select(id: string | null) {
     set({ selected: id });
   },
   clearAll() {
+    void deleteMediaOf(null);
     set({ items: [], selected: null, live: null, mode: 'normal', repeat: null });
   },
 
@@ -311,11 +339,11 @@ export const proj = {
 
   /** Guardar el orden en un archivo (para abrirlo en otra compu). */
   exportOrder(): Blob {
-    const { items, theme, logoText } = state;
-    return new Blob([JSON.stringify({ format: 'lsa-proyeccion', v: 1, items, theme, logoText }, null, 1)], { type: 'application/json' });
+    const { items, theme, logoText, startTime } = state;
+    return new Blob([JSON.stringify({ format: 'lsa-proyeccion', v: 1, items, theme, logoText, startTime }, null, 1)], { type: 'application/json' });
   },
   importOrder(text: string, replace: boolean) {
-    const d = JSON.parse(text) as { format?: string; items?: ProjItem[]; theme?: Theme; logoText?: string };
+    const d = JSON.parse(text) as { format?: string; items?: ProjItem[]; theme?: Theme; logoText?: string; startTime?: string };
     if (d.format !== 'lsa-proyeccion' || !Array.isArray(d.items)) throw new Error('Ese archivo no es un orden de proyección de esta app.');
     const items = d.items
       .filter((i) => i && Array.isArray(i.slides))
@@ -324,6 +352,7 @@ export const proj = {
       items: replace ? items : [...state.items, ...items],
       selected: items[0]?.id ?? state.selected,
       live: replace ? null : state.live,
+      startTime: replace && d.startTime && /^\d{1,2}:\d{2}$/.test(d.startTime) ? d.startTime : state.startTime,
       theme: d.theme ? { ...DEFAULT_THEME, ...d.theme, bg: d.theme.bg === 'image' && !state.bgImage ? 'navy' : d.theme.bg } : state.theme,
       logoText: d.logoText ?? state.logoText,
     });

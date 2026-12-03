@@ -5,6 +5,7 @@ import { loadItem, playPause, seek, setAutoNext, stop, unload, useTrackPlayer } 
 import { useTracks } from '../../stems/db';
 import { initialSync, slidesWithTimes } from '../../stems/lyricSync';
 import { fmtTime } from '../../stems/notes';
+import { runAutoLyrics } from './AutoLyrics';
 
 /** En la cabecera de las diapositivas: tocar con su pista, o vincular una pista de 🎚 Pistas. */
 export function ItemTrackButtons({ item }: { item: ProjItem }) {
@@ -48,8 +49,11 @@ export function ItemTrackButtons({ item }: { item: ProjItem }) {
             proj.updateItem(item.id, { trackId: t.id, slides, timing: times });
             setMsg('Vinculada: las diapositivas avanzarán solas con la pista.');
           } else {
+            // Sin tiempos: buscar/sincronizar la letra sola (✨), con el motor si está abierto
             proj.updateItem(item.id, { trackId: t.id, timing: undefined });
-            setMsg('Vinculada. Esa pista no tiene la letra con tiempos: las diapositivas se pasan a mano (márcala en 🎚 Pistas → Letra y karaoke).');
+            setMsg('');
+            const linked = proj.get().items.find((i) => i.id === item.id);
+            if (linked) runAutoLyrics(linked);
           }
         }}
         aria-label="Vincular una pista"

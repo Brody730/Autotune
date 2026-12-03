@@ -91,7 +91,17 @@ export function OutputWindow() {
   return (
     <div className={`output ${idle ? 'idle' : ''}`} onDoubleClick={toggleFull}>
       {st ? (
-        <SlideView fill text={st.slide?.text ?? null} footer={st.footer} theme={st.theme} bgImage={st.bgImage} mode={st.mode} logoText={st.logoText} />
+        <SlideView
+          fill
+          text={st.slide?.text ?? null}
+          footer={st.footer}
+          theme={st.theme}
+          bgImage={st.bgImage}
+          mode={st.mode}
+          logoText={st.logoText}
+          image={st.slide?.image}
+          full={st.slide?.full}
+        />
       ) : (
         <SlideView fill text={null} theme={DEFAULT_THEME} bgImage={null} mode="logo" logoText="Esperando la proyección…" />
       )}

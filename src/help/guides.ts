@@ -173,6 +173,9 @@ export const GUIDES: Record<SectionId, Guide> = {
       'Negro (B), Solo fondo (T) y Logo (L) tapan el texto cuando hace falta; al pulsarlos otra vez vuelve la diapositiva.',
       '«🎨 Tema» cambia el fondo (colores o una imagen tuya), la letra, el tamaño y si va el título o la cita al pie.',
       'Pista y letra juntas: en una canción, «🎚 Vincular pista…» (de 🎚 Pistas) y luego «▶ Tocar con su pista» o la tecla P. Suena la pista y, si tiene la letra con tiempos, las diapositivas avanzan solas. Con «Al terminar, tocar la siguiente» el servicio corre solo.',
+      '🕒 Línea del tiempo: arma el culto completo con horas. Pon a qué hora empieza, agrega momentos (Bienvenida, Ofrenda, Oración, Prédica…) o usa la plantilla de culto, y escribe los minutos de cada parte: las horas se acomodan solas. «Alabanza y adoración» es un bloque (30 min): los cantos que van debajo cuentan dentro y te dice si caben o se pasa. Todo se edita ahí mismo; arrastra (⠿) o usa ↑ ↓ para mover. Arriba de las diapositivas queda una barra con la hora actual y si van atrasados.',
+      '📊 PowerPoint (la prédica del pastor): «📊 PowerPoint» o arrastra el .pptx al orden. En la app de escritorio en Windows con PowerPoint instalado se ve idéntica (cada diapositiva como imagen); si no, trae el texto y las imágenes de cada diapositiva con tu tema. Las diapositivas ocultas no se traen.',
+      '✨ Generar letra: si una canción no tiene diapositivas, la app busca la letra sola en internet (con Estrofas y Coro cuando se repiten). Si tiene pista y el Motor de pistas está abierto, además la sincroniza con la voz para que las diapositivas avancen solas.',
       '🔁 Repetir: con una canción en vivo, toca «Coro», «Puente»… (o R para repetir la parte que suena). Al terminar la parte actual se regresa a esa parte; con pista, la música también regresa justo a tiempo. ✕ Cancelar si ya no se repite.',
       '📱 Control remoto: «📱 Control remoto» muestra un QR y un código. Escanéalo con el celular (o en el celular: Inicio → 📱 Control remoto y escribe el código) para pasar diapositivas, repetir coro o puente, tocar la pista y poner negro desde cualquier lugar. Necesita internet en los dos.',
     ],
@@ -231,9 +234,9 @@ export const GUIDES: Record<SectionId, Guide> = {
 
   cuenta: {
     summary: 'Cuenta opcional, rango vocal, instalar la app y respaldos.',
-    what: 'Sin cuenta todo funciona y se guarda en este dispositivo. Con cuenta (Google o enlace al correo) tus canciones y sesiones se sincronizan y puedes usar Banda, Servicios y JAM.',
+    what: 'Sin cuenta todo funciona y se guarda en este dispositivo. Con cuenta (Google o tu correo) tus canciones y sesiones se sincronizan y puedes usar Banda, Servicios y JAM.',
     steps: [
-      'Inicia sesión con Google o con el enlace que llega a tu correo.',
+      'Inicia sesión con Google o con tu correo: llega un correo con un enlace y un código de 6 dígitos (en la app de escritorio se usa el código). Si no llega, revisa Spam o Promociones.',
       'Mide tu rango vocal: canta tu nota más grave y tu nota más aguda; con eso la app sugiere tu tono en cada canción.',
       '«Instalar» pone la app en tu pantalla de inicio (en iPhone: Compartir → Agregar a inicio).',
       'Exporta un respaldo (.json) de canciones, cifrados y medleys, o impórtalo en otro dispositivo.',
@@ -263,5 +266,6 @@ export const FAQ: { q: string; a: string }[] = [
     q: '¿Puedo bajar canciones de Spotify?',
     a: 'No: el audio de Spotify va cifrado y sus reglas lo prohíben, aun con Premium. Sí puedes importar tus listas (título y artista) al Repertorio, con su letra, y a la Proyección.',
   },
-  { q: '¿Hay app para la computadora?', a: 'Está en análisis una versión para Windows y Mac (ver docs/APP_ESCRITORIO.md). Mientras tanto, «Instalar» en Cuenta y ajustes la deja como app en tu compu.' },
+  { q: '¿Cómo reporto un error o propongo una mejora?', a: 'En el menú: «💬 Enviar comentarios» (o en Ayuda). Llega directo a quien hace la app. Si quieres respuesta, deja tu correo o WhatsApp.' },
+  { q: '¿Hay app para la computadora?', a: 'Sí: para Windows, Mac y Linux. Descárgala desde Inicio («App para la compu») o en Cuenta y ajustes. Trae el Motor de pistas automático y la pantalla del proyector directo en la segunda pantalla.' },
 ];

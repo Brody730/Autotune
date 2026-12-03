@@ -16,6 +16,8 @@ export interface SyncLine {
   section: string;
   /** Inicio de cada palabra (alineación automática del motor); si falta, el karaoke lo aproxima. */
   w?: number[];
+  /** Estrofa de la letra original (separadas por renglones en blanco): una diapositiva no junta dos. */
+  stanza?: number;
 }
 
 /** Parte instrumental (Intro, Interludio, Solo, Final): en el proyector se ve solo el fondo. */
@@ -224,22 +226,32 @@ export function keepWordTimes(prev: SyncLine[], next: SyncLine[]): SyncLine[] {
  * cuando hay una pausa larga (instrumental) entre renglones.
  */
 export function slidesWithTimes(lines: SyncLine[], linesPerSlide = 4, gap = 5): { slides: Slide[]; times: (number | null)[] } {
-  const slides: Slide[] = [];
-  const times: (number | null)[] = [];
+  // 1) Bloques: se corta al cambiar de sección o de estrofa, o en una pausa larga
+  const groups: SyncLine[][] = [];
   let cur: SyncLine[] = [];
-  const flush = () => {
-    if (!cur.length) return;
-    slides.push({ section: cur[0].section, text: cur.map((l) => l.text).join('\n') });
-    times.push(cur.find((l) => l.t !== null)?.t ?? null);
-    cur = [];
-  };
   for (const l of lines) {
     const prev = cur[cur.length - 1];
     const longPause = prev && prev.t !== null && l.t !== null && l.t - prev.t > gap;
-    if (prev && (prev.section !== l.section || cur.length >= linesPerSlide || longPause)) flush();
+    const newStanza = prev && prev.stanza !== undefined && l.stanza !== undefined && prev.stanza !== l.stanza;
+    if (prev && (prev.section !== l.section || longPause || newStanza)) {
+      groups.push(cur);
+      cur = [];
+    }
     cur.push(l);
   }
-  flush();
+  if (cur.length) groups.push(cur);
+  // 2) Cada bloque en diapositivas parejas (6 renglones → 3 + 3, no 4 + 2)
+  const slides: Slide[] = [];
+  const times: (number | null)[] = [];
+  const per = Math.max(1, linesPerSlide);
+  for (const g of groups) {
+    const size = Math.ceil(g.length / Math.ceil(g.length / per));
+    for (let i = 0; i < g.length; i += size) {
+      const part = g.slice(i, i + size);
+      slides.push({ section: part[0].section, text: part.map((l) => l.text).join('\n') });
+      times.push(part.find((l) => l.t !== null)?.t ?? null);
+    }
+  }
   return { slides, times };
 }
 

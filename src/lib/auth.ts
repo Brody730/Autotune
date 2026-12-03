@@ -54,11 +54,31 @@ export async function signInWithGoogle() {
   if (error) throw error;
 }
 
-/** Enlace mágico: llega un correo con un botón para entrar (sin contraseña). */
+/**
+ * Entrar sin contraseña: llega un correo con un enlace y un código. En la web
+ * sirve cualquiera de los dos; en la app de escritorio solo el código (el
+ * enlace abre el navegador, no la app).
+ */
 export async function signInWithEmail(email: string) {
   if (!supabase) return;
   const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: redirectTo() } });
-  if (error) throw error;
+  if (error) throw new Error(authMessage(error.message));
+}
+
+/** Entra con el código del correo (6 a 10 dígitos). */
+export async function verifyEmailCode(email: string, code: string) {
+  if (!supabase) return;
+  const token = code.replace(/\D/g, '');
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) throw new Error(authMessage(error.message));
+}
+
+/** Mensajes de Supabase en español (los más comunes). */
+function authMessage(m: string): string {
+  if (/invalid.*email|email.*invalid/i.test(m)) return 'Ese correo no es válido.';
+  if (/rate limit|security purposes|only request this after/i.test(m)) return 'Espera un minuto antes de pedir otro correo.';
+  if (/expired|invalid/i.test(m)) return 'El código no es válido o ya venció. Pide uno nuevo.';
+  return m;
 }
 
 export async function signOut() {

@@ -23,10 +23,15 @@ import {
   uid,
 } from '../../projection/model';
 import { openOutput } from '../../projection/output';
+import { importPptx, pptxTexts, slidesFromImages } from '../../projection/pptxImport';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
 import { playOrLoad } from '../../projection/trackPlayer';
+import { IS_DESKTOP, pptxToImages } from '../../platform/desktop';
+import { AutoLyricsButton, AutoLyricsEmpty, AutoLyricsStatus } from './AutoLyrics';
 import { Dialog } from './Dialog';
+import { TimelineBar, TimelineEditor } from './Timeline';
+import { clockAt, layout, momentIcon } from '../../projection/timeline';
 import { RemoteButton } from './RemoteHost';
 import { RepeatControls } from './RepeatControls';
 import { ItemTrackButtons, TrackBar } from './TrackControls';
@@ -38,7 +43,7 @@ import './projection.css';
  * pantalla del proyector. Exporta a PowerPoint, PDF y OpenLyrics.
  */
 
-const TYPE_ICON: Record<ProjItem['type'], string> = { song: '🎵', hymn: '📖', bible: '📜', text: '📢' };
+const TYPE_ICON: Record<ProjItem['type'], string> = { song: '🎵', hymn: '📖', bible: '📜', text: '📢', moment: '📌' };
 
 export default function ProjectionPanel() {
   const items = useProj((s) => s.items);
@@ -53,6 +58,15 @@ export default function ProjectionPanel() {
   const [msg, setMsg] = useState('');
   const [printing, setPrinting] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const pptRef = useRef<HTMLInputElement>(null);
+  const [dropping, setDropping] = useState(false);
+  const [view, setView] = useState<'orden' | 'timeline'>('orden');
+  const startTime = useProj((s) => s.startTime);
+  const startOf = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const r of layout(items).rows) m.set(r.item.id, r.start);
+    return m;
+  }, [items]);
 
   const item = items.find((i) => i.id === selected) ?? items[0] ?? null;
   const liveItem = live ? items.find((i) => i.id === live.itemId) : undefined;
@@ -100,6 +114,37 @@ export default function ProjectionPanel() {
     }
   };
 
+  // 📊 La prédica del pastor en PowerPoint: en la app de escritorio (Windows) la exporta
+  // el propio PowerPoint, idéntica; si no, se sacan el texto y las imágenes de cada diapositiva.
+  const onImportPpt = async (f: File | undefined) => {
+    if (pptRef.current) pptRef.current.value = '';
+    if (!f) return;
+    if (!/\.pptx?$/i.test(f.name)) return setMsg('⚠ Elige un archivo de PowerPoint (.pptx).');
+    try {
+      let item: ProjItem | null = null;
+      let why = '';
+      if (IS_DESKTOP && /Windows/i.test(navigator.userAgent)) {
+        setMsg(`Abriendo «${f.name}» con PowerPoint para que se vea idéntica… (unos segundos)`);
+        try {
+          const [images, texts] = await Promise.all([pptxToImages(f), pptxTexts(f)]);
+          item = await slidesFromImages(f.name, images, texts);
+        } catch (e) {
+          why = (e as Error).message || String(e);
+        }
+      }
+      item ??= await importPptx(f, setMsg);
+      proj.addItem(item);
+      const n = `${item.slides.length} diapositiva${item.slides.length === 1 ? '' : 's'}`;
+      setMsg(
+        item.slides[0]?.full
+          ? `✓ «${item.title}»: ${n}, idénticas a PowerPoint. Ponlas en vivo como cualquier otra (→ / Espacio).`
+          : `✓ «${item.title}»: ${n} con su texto e imágenes, con tu tema.${why ? ` (${why})` : ''} ${IS_DESKTOP ? '' : 'Para que se vea idéntica a PowerPoint usa la app de escritorio en Windows.'}`,
+      );
+    } catch (e) {
+      setMsg(`⚠ ${(e as Error).message}`);
+    }
+  };
+
   const exportPowerPoint = async () => {
     if (!items.some((i) => i.slides.length)) return setMsg('Agrega algo al orden para exportar.');
     setMsg('Armando el PowerPoint…');
@@ -119,6 +164,9 @@ export default function ProjectionPanel() {
         </button>
         <span className={`proj-conn ${connected ? 'on' : ''}`}>{connected ? '● Pantalla conectada' : '○ Sin pantalla de salida'}</span>
         <RemoteButton />
+        <button className={`ctl small ${view === 'timeline' ? 'active' : ''}`} onClick={() => setView(view === 'timeline' ? 'orden' : 'timeline')}>
+          {view === 'timeline' ? '📽 Volver a las diapositivas' : '🕒 Línea del tiempo'}
+        </button>
         <span className="proj-spacer" />
         <button className="ctl small" onClick={() => setDialog('theme')}>
           🎨 Tema
@@ -136,9 +184,42 @@ export default function ProjectionPanel() {
         </p>
       ) : null}
 
-      <div className="proj-grid">
+      <input
+        ref={pptRef}
+        type="file"
+        accept=".pptx,.ppt,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/vnd.ms-powerpoint"
+        hidden
+        onChange={(e) => void onImportPpt(e.target.files?.[0])}
+      />
+      {view === 'timeline' ? (
+        <TimelineEditor
+          onSlides={(id) => {
+            proj.select(id);
+            setView('orden');
+          }}
+          onAdd={(w) => (w === 'ppt' ? pptRef.current?.click() : setDialog(w))}
+        />
+      ) : (
+        <TimelineBar onOpen={() => setView('timeline')} />
+      )}
+
+      <div className="proj-grid" style={view === 'timeline' ? { display: 'none' } : undefined}>
         {/* ── Orden del servicio ── */}
-        <section className="proj-col proj-order">
+        <section
+          className={`proj-col proj-order ${dropping ? 'dropping' : ''}`}
+          onDragOver={(e) => {
+            if ([...e.dataTransfer.items].some((x) => x.kind === 'file')) {
+              e.preventDefault();
+              setDropping(true);
+            }
+          }}
+          onDragLeave={() => setDropping(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDropping(false);
+            void onImportPpt(e.dataTransfer.files[0]);
+          }}
+        >
           <h3>Orden</h3>
           <div className="proj-add">
             <button className="ctl small" onClick={() => setDialog('song')}>
@@ -150,6 +231,9 @@ export default function ProjectionPanel() {
             <button className="ctl small" onClick={() => setDialog('text')}>
               ＋ Aviso
             </button>
+            <button className="ctl small" onClick={() => pptRef.current?.click()} title="La prédica del pastor u otra presentación (.pptx). También puedes arrastrar el archivo aquí.">
+              📊 PowerPoint
+            </button>
             <button className="ctl small" onClick={() => setDialog('service')}>
               ⛪ Desde un servicio
             </button>
@@ -159,11 +243,12 @@ export default function ProjectionPanel() {
               {items.map((it, i) => (
                 <li key={it.id} className={`${item?.id === it.id ? 'on' : ''} ${live?.itemId === it.id ? 'live' : ''}`}>
                   <button className="proj-item-main" onClick={() => proj.select(it.id)}>
-                    <span aria-hidden>{TYPE_ICON[it.type]}</span>
+                    <span aria-hidden>{it.type === 'moment' ? momentIcon(it.title) : TYPE_ICON[it.type]}</span>
                     <span className="proj-item-title">
                       {it.title}
                       <small>
-                        {it.slides.length} diapositiva{it.slides.length === 1 ? '' : 's'}
+                        <span className="proj-item-time">{clockAt(startTime, startOf.get(it.id) ?? 0)}</span> ·{' '}
+                        {it.type === 'moment' ? (it.block ? 'bloque' : 'momento') : `${it.slides.length} diapositiva${it.slides.length === 1 ? '' : 's'}`}
                         {it.subtitle ? ` · ${it.subtitle}` : ''}
                         {it.trackId ? ' · 🎚 con pista' : ''}
                         {it.timing ? ' · ⏱ avanza sola' : ''}
@@ -191,6 +276,7 @@ export default function ProjectionPanel() {
             <div className="empty small">
               <p>El orden está vacío.</p>
               <p>Agrega canciones, himnos, pasajes de la Biblia o avisos; o trae la lista de un servicio de tu banda.</p>
+              <p>¿La prédica viene en PowerPoint? Arrastra el archivo aquí o usa «📊 PowerPoint».</p>
             </div>
           )}
           <div className="proj-file">
@@ -214,6 +300,7 @@ export default function ProjectionPanel() {
             {item ? (
               <span className="proj-slides-btns">
                 <ItemTrackButtons item={item} />
+                <AutoLyricsButton item={item} />
                 <button className="ctl small" onClick={() => setDialog({ edit: item.id })}>
                   ✎ Editar texto
                 </button>
@@ -229,7 +316,10 @@ export default function ProjectionPanel() {
               </span>
             ) : null}
           </div>
-          {item ? (
+          {item ? <AutoLyricsStatus item={item} /> : null}
+          {item && !item.slides.length ? (
+            <AutoLyricsEmpty item={item} />
+          ) : item ? (
             <div className="proj-thumbs">
               {item.slides.map((s, i) => {
                 const isLive = live?.itemId === item.id && live.idx === i;
@@ -237,7 +327,7 @@ export default function ProjectionPanel() {
                 return (
                   <button key={i} className={`proj-thumb ${isLive ? 'live' : ''}`} onClick={() => proj.goLive(item.id, i)} title="Poner en vivo">
                     <span className="proj-thumb-label">{newSection ? s.section : ' '}</span>
-                    <SlideView text={s.text} footer={footerFor(item, s)} theme={theme} bgImage={bgImage} />
+                    <SlideView text={s.text} footer={footerFor(item, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} />
                     <span className="proj-thumb-text">{s.text}</span>
                   </button>
                 );
@@ -253,7 +343,17 @@ export default function ProjectionPanel() {
           <h3>
             En vivo <span className={`onair ${liveSlide && mode === 'normal' ? 'on' : ''}`}>{mode === 'black' ? 'NEGRO' : mode === 'clear' ? 'FONDO' : mode === 'logo' ? 'LOGO' : 'LIVE'}</span>
           </h3>
-          <SlideView text={liveSlide?.text ?? null} footer={footerFor(liveItem, liveSlide)} theme={theme} bgImage={bgImage} mode={mode} logoText={logoText} className="proj-live-view" />
+          <SlideView
+            text={liveSlide?.text ?? null}
+            footer={footerFor(liveItem, liveSlide)}
+            theme={theme}
+            bgImage={bgImage}
+            mode={mode}
+            logoText={logoText}
+            image={liveSlide?.image}
+            full={liveSlide?.full}
+            className="proj-live-view"
+          />
           <div className="proj-live-btns">
             <button className="ctl" onClick={proj.prev} title="Anterior (←)">
               ◀ Anterior
@@ -563,7 +663,10 @@ function EditItem({ id, onClose }: { id: string; onClose(): void }) {
   const [text, setText] = useState(() => (item ? slidesToEditor(item.slides) : ''));
   if (!item) return null;
   const save = () => {
-    const slides = editorToSlides(text, item.slides[0]?.section ?? item.title);
+    const edited = editorToSlides(text, item.slides[0]?.section ?? item.title);
+    // PowerPoint importado: cada diapositiva conserva su imagen si no cambió la cantidad
+    const slides =
+      edited.length === item.slides.length ? edited.map((s, i) => ({ ...s, image: item.slides[i].image, full: item.slides[i].full })) : edited;
     // Si cambian las diapositivas, los tiempos de la pista ya no corresponden
     const same = slides.length === item.slides.length && slides.every((s, i) => s.text === item.slides[i].text);
     proj.updateItem(item.id, { title: title.trim() || item.title, slides, ...(same ? {} : { timing: undefined }) });
@@ -750,7 +853,7 @@ function PrintSlides({ items, onDone }: { items: ProjItem[]; onDone(): void }) {
       {items.flatMap((it) =>
         it.slides.map((s, i) => (
           <div key={`${it.id}-${i}`} className="print-slide">
-            <SlideView text={s.text} footer={footerFor(it, s)} theme={theme} bgImage={bgImage} />
+            <SlideView text={s.text} footer={footerFor(it, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} />
           </div>
         )),
       )}

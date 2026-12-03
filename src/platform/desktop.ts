@@ -38,3 +38,45 @@ export const motorInstall = () => call<void>('motor_install');
 /** Abre la pantalla del proyector; si hay segunda pantalla, va allá completa. */
 export const openProjector = () => call<void>('open_projector');
 export const closeProjector = () => call<void>('close_projector');
+
+/**
+ * PowerPoint idéntico (solo Windows, con PowerPoint instalado): el propio
+ * PowerPoint exporta cada diapositiva como PNG (`src-tauri/src/pptx.rs`).
+ */
+export async function pptxToImages(file: File): Promise<Blob[]> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  const raw = await invoke<ArrayBuffer>('pptx_to_images', new Uint8Array(await file.arrayBuffer()));
+  const dv = new DataView(raw);
+  const out: Blob[] = [];
+  let p = 4;
+  for (let i = 0, n = dv.getUint32(0, true); i < n; i++) {
+    const len = dv.getUint32(p, true);
+    out.push(new Blob([raw.slice(p + 4, p + 4 + len)], { type: 'image/png' }));
+    p += 4 + len;
+  }
+  return out;
+}
+
+/** Abre un enlace externo en el navegador de la compu (`open_url` en Rust). */
+export const openExternal = (url: string) => call<void>('open_url', { url });
+
+/**
+ * En la app de escritorio los enlaces a otros sitios (Ko-fi, Spotify, correo…)
+ * se abren en el navegador de la compu en lugar de dentro de la ventana.
+ */
+export function installExternalLinks() {
+  if (!IS_DESKTOP) return;
+  document.addEventListener(
+    'click',
+    (e) => {
+      const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+      if (!a || e.defaultPrevented) return;
+      const href = a.href;
+      const external = /^mailto:/i.test(href) || (/^https?:/i.test(href) && new URL(href).origin !== location.origin);
+      if (!external) return;
+      e.preventDefault();
+      void openExternal(href).catch(() => undefined);
+    },
+    true,
+  );
+}

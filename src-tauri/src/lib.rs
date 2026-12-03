@@ -4,9 +4,12 @@
 //! el navegador no puede hacer bien:
 //! - abrir y cerrar solo el motor de pistas (`motor.rs`), sin ventana negra ni
 //!   permiso de «red local»;
-//! - abrir la pantalla del proyector directo en la segunda pantalla, completa.
+//! - abrir la pantalla del proyector directo en la segunda pantalla, completa;
+//! - importar un PowerPoint idéntico, exportado por el propio PowerPoint (`pptx.rs`);
+//! - abrir los enlaces externos en el navegador de la compu (`open_url`).
 
 mod motor;
+mod pptx;
 
 use motor::{Motor, MotorStatus};
 use tauri::{AppHandle, Manager, PhysicalPosition, RunEvent, State, WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -66,6 +69,29 @@ async fn open_projector(app: AppHandle) -> Result<(), String> {
     w.show().map_err(|e| e.to_string())
 }
 
+/// Abre un enlace (Ko-fi, Spotify, correo…) en el navegador de la compu: la
+/// ventana de la app no tiene pestañas. Solo http(s) y mailto.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !(url.starts_with("https://") || url.starts_with("http://") || url.starts_with("mailto:")) {
+        return Err("Enlace no permitido".into());
+    }
+    #[cfg(windows)]
+    let r = {
+        use std::os::windows::process::CommandExt;
+        // Sin «cmd /c start»: así los & y ? del enlace no se interpretan
+        std::process::Command::new("rundll32")
+            .args(["url.dll,FileProtocolHandler", &url])
+            .creation_flags(0x0800_0000)
+            .spawn()
+    };
+    #[cfg(target_os = "macos")]
+    let r = std::process::Command::new("open").arg(&url).spawn();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let r = std::process::Command::new("xdg-open").arg(&url).spawn();
+    r.map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn close_projector(app: AppHandle) {
     if let Some(w) = app.get_webview_window(PROJECTOR) {
@@ -77,7 +103,15 @@ fn close_projector(app: AppHandle) {
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(Motor::default())
-        .invoke_handler(tauri::generate_handler![motor_status, motor_start, motor_install, open_projector, close_projector])
+        .invoke_handler(tauri::generate_handler![
+            motor_status,
+            motor_start,
+            motor_install,
+            open_projector,
+            close_projector,
+            open_url,
+            pptx::pptx_to_images
+        ])
         .on_window_event(|window, event| {
             // Al cerrar la ventana principal se cierra todo (también el proyector)
             if window.label() == "main" {
