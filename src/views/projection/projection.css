@@ -536,3 +536,80 @@
     grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
   }
 }
+
+/* Pista que suena con la proyección */
+.proj-track {
+  border: 1px solid rgba(255, 176, 46, 0.45);
+  background: var(--amber-soft);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.proj-track p {
+  margin: 0;
+}
+.proj-track-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proj-track-head b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.proj-track-x {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+.proj-track-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.proj-track-btns .cta {
+  margin-top: 0;
+  padding: 8px 16px;
+}
+.proj-track-time {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.proj-track-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  overflow: hidden;
+}
+.proj-track-bar span {
+  display: block;
+  height: 100%;
+  background: var(--amber);
+}
+.proj-link {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.proj-link select {
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+.cta.small-cta {
+  margin-top: 0;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+}

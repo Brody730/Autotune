@@ -171,6 +171,7 @@ export const GUIDES: Record<SectionId, Guide> = {
       'Elige un elemento del orden y haz clic en una diapositiva para ponerla en vivo. Después avanza con → o Espacio (o un pedal) y regresa con ←.',
       'Negro (B), Solo fondo (T) y Logo (L) tapan el texto cuando hace falta; al pulsarlos otra vez vuelve la diapositiva.',
       '«🎨 Tema» cambia el fondo (colores o una imagen tuya), la letra, el tamaño y si va el título o la cita al pie.',
+      'Pista y letra juntas: en una canción, «🎚 Vincular pista…» (de 🎚 Pistas) y luego «▶ Tocar con su pista» o la tecla P. Suena la pista y, si tiene la letra con tiempos, las diapositivas avanzan solas. Con «Al terminar, tocar la siguiente» el servicio corre solo.',
     ],
     tips: [
       '✎ edita las diapositivas como texto: cada bloque separado por un renglón en blanco es una diapositiva y [Coro] nombra la sección.',

@@ -25,6 +25,8 @@ import {
 import { openOutput } from '../../projection/output';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
+import { playOrLoad } from '../../projection/trackPlayer';
+import { ItemTrackButtons, TrackBar } from './TrackControls';
 import './projection.css';
 
 /**
@@ -74,6 +76,7 @@ export default function ProjectionPanel() {
       else if (k === 't' || k === 'T') proj.toggleMode('clear');
       else if (k === 'l' || k === 'L') proj.toggleMode('logo');
       else if (k === 'Escape') proj.setMode('normal');
+      else if (k === 'p' || k === 'P') void playOrLoad(proj.get().selected);
       else return;
       e.preventDefault();
     };
@@ -157,7 +160,8 @@ export default function ProjectionPanel() {
                       <small>
                         {it.slides.length} diapositiva{it.slides.length === 1 ? '' : 's'}
                         {it.subtitle ? ` · ${it.subtitle}` : ''}
-                        {it.timing ? ' · ⏱ sigue la pista' : ''}
+                        {it.trackId ? ' · 🎚 con pista' : ''}
+                        {it.timing ? ' · ⏱ avanza sola' : ''}
                       </small>
                     </span>
                   </button>
@@ -204,6 +208,7 @@ export default function ProjectionPanel() {
             <h3>{item ? item.title : 'Diapositivas'}</h3>
             {item ? (
               <span className="proj-slides-btns">
+                <ItemTrackButtons item={item} />
                 <button className="ctl small" onClick={() => setDialog({ edit: item.id })}>
                   ✎ Editar texto
                 </button>
@@ -252,6 +257,7 @@ export default function ProjectionPanel() {
               Siguiente ▶
             </button>
           </div>
+          <TrackBar />
           <div className="proj-modes">
             <button className={`ctl small ${mode === 'black' ? 'active' : ''}`} onClick={() => proj.toggleMode('black')} title="Pantalla en negro (B)">
               ⬛ Negro
@@ -267,7 +273,7 @@ export default function ProjectionPanel() {
             <span className="eyebrow">Sigue</span>
             {nextSlide ? <p>{nextSlide.text}</p> : <p className="muted-text">—</p>}
           </div>
-          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · B negro · T solo fondo · L logo · Esc volver</p>
+          <p className="muted-text proj-keys">Teclado: → / Espacio siguiente · ← anterior · P tocar/pausar la pista · B negro · T solo fondo · L logo · Esc volver</p>
         </section>
       </div>
 

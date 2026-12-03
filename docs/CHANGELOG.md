@@ -949,3 +949,56 @@ sequenceDiagram
     A->>L: letra de cada canción
     A->>A: → 📽 Proyección
 ```
+
+---
+
+## 2026-12-02 — 📽 Proyección + 🎚 pista con una sola acción
+
+Pedido del ministerio: proyectar la letra y tocar la pista al mismo tiempo.
+
+### Qué se agregó
+- **Vincular la pista de cada canción del orden**: en las diapositivas de una canción o himno, «🎚 Vincular pista…» deja elegir una canción de 🎚 Pistas (separada o multitrack importado).
+  - Si esa pista tiene la letra con tiempos (Letra y karaoke), las diapositivas se rearman con sus tiempos y **avanzan solas**.
+  - Si no, la pista suena y las diapositivas se pasan a mano.
+  - Las canciones que ya llegaron desde Pistas con «Seguir la pista» quedan vinculadas.
+- **«▶ Tocar con su pista»** (o la tecla **P**): suena la pista con la mezcla guardada en Pistas. Al mismo tiempo la proyección va mostrando cada diapositiva, y en las partes instrumentales pone **solo el fondo**.
+- **Cuadro «🎚 Pista» en la columna En vivo**:
+  - Tocar o pausar, ⏹ detener y el tiempo de la canción.
+  - Barra para saltar a otro momento.
+  - **«Al terminar, tocar la siguiente canción del orden con pista»**, para que el servicio corra solo.
+  - ✕ para quitar la pista.
+- **La música no se corta al cambiar de sección**: sigue sonando y proyectando aunque se abra otra (por ejemplo, la Biblia).
+- **En el orden**, las canciones muestran «🎚 con pista» y «⏱ avanza sola».
+
+### Decisiones técnicas
+- `src/projection/trackPlayer.ts` usa el reproductor de Pistas (`StemPlayer`) fuera de la pantalla, en un módulo propio. Cada 150 ms revisa la diapositiva que toca con los tiempos del elemento (`timing`, en el tiempo original, ajustado por la velocidad de la pista).
+- Detecta el final de la canción (el reproductor se detiene solo y vuelve a 0) sin confundirlo con una pausa del operador.
+- Al editar las diapositivas a mano se quitan los tiempos, pero la pista sigue vinculada (suena, y las diapositivas se pasan a mano).
+
+### Archivos
+- Nuevos: `src/projection/trackPlayer.ts`, `src/views/projection/TrackControls.tsx`.
+- Modificados: `src/views/projection/ProjectionPanel.tsx` (tecla P, cuadro de la pista, botones), `src/views/projection/projection.css`, `src/help/guides.ts`.
+
+### Verificado (navegador, dos pistas de prueba de 8 s, pantalla del proyector en otra pestaña)
+- **Vincular**: la Canción A (sin pista) se vinculó y sus diapositivas se rearmaron con los tiempos (Estrofa 1 / Coro / Final).
+- **Con la tecla P real**:
+  - Sonó la Canción A y el proyector pasó solo a su coro (a los ~4 s).
+  - Al terminar, con «tocar la siguiente» activado, empezó la Canción B y el proyector mostró su primera línea.
+- **Compilación**: `npm run build` pasa.
+- **No verificado**: con un servicio real completo, un proyector real y pistas largas.
+
+```mermaid
+sequenceDiagram
+    participant O as Operador
+    participant P as 📽 Proyección
+    participant R as trackPlayer
+    participant S as 🖥 Proyector
+    O->>P: P / «▶ Tocar con su pista»
+    P->>R: loadItem(canción) → pistas de 🎚 Pistas
+    loop cada 150 ms
+        R->>P: diapositiva que toca (timing)
+        P-->>S: BroadcastChannel
+    end
+    R->>R: terminó la canción
+    R->>R: ¿«tocar la siguiente»? → siguiente canción con pista
+```

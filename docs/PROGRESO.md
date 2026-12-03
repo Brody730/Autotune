@@ -81,10 +81,16 @@ Pestaña «🎧 Spotify» en Repertorio (`src/views/spotify/SpotifyTab.tsx`, `sr
 - **Falta probarla con una cuenta real** (se probó con Spotify simulado).
 - Para usarla en desarrollo hay que abrir la app con `http://127.0.0.1:5174/`, porque Spotify no acepta `localhost`.
 
+### Extra (2026-12-02) — Pista en Proyección ✅
+Pedido: proyectar la letra y tocar la pista al mismo tiempo. En 📽 Proyección cada canción se vincula con una pista de
+🎚 Pistas; «▶ Tocar con su pista» (tecla P) suena la mezcla y las diapositivas avanzan solas con sus tiempos;
+«Al terminar, tocar la siguiente» encadena el servicio. Código: `src/projection/trackPlayer.ts`,
+`src/views/projection/TrackControls.tsx`. Rama `claude/proyeccion-con-pista`.
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
-3. **App de escritorio (Tauri)**, cuando se decida (abajo).
+3. **App de escritorio en Rust (Tauri)**: el dueño ya dijo que la quiere (2026-12-02). Siguiente gran paso; ver abajo y `docs/APP_ESCRITORIO.md`.
 4. **Servicios de la banda con lecturas y avisos**: hoy viven solo en el orden de proyección local. Implica cambiar el esquema de `band_events` en Supabase.
 
 ### App de escritorio (cuando se decida)
