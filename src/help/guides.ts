@@ -96,7 +96,7 @@ export const GUIDES: Record<SectionId, Guide> = {
     summary: 'La Biblia sin internet: busca citas o palabras y compara versiones.',
     what: 'Instala la Reina-Valera 1909 con un clic o importa otras versiones en XML (los mismos archivos que usa OpenLP). Busca «Juan 3:16», «Salmo 23» o palabras, lee capítulo por capítulo, compara dos versiones lado a lado y copia los versículos que elijas.',
     steps: [
-      'La primera vez: «Instalar Reina-Valera 1909» (dominio público) o «Importar archivo XML» con otra versión (OSIS, Zefania, OpenSong o USFX).',
+      'La primera vez: «Instalar Reina-Valera 1909» (dominio público) o «Importar archivo XML» con otra versión (OSIS, Zefania, OpenSong, USFX o Holy-Bible-XML de Beblia).',
       'Escribe una cita y pulsa Buscar: «Juan 3:16», «Jn 3.16-18», «1 Co 13:4-7», «Salmo 23», «Primera de Juan 4:8», «Mt 5:3-12; 6:9».',
       'Si lo que escribes no es una cita, busca esas palabras en toda la Biblia (sin importar acentos). Entre comillas busca la frase exacta: «"no temas"».',
       'Toca los versículos para seleccionarlos (Mayús + clic elige un tramo) y pulsa Copiar: se copian con la cita y la versión.',
@@ -110,7 +110,7 @@ export const GUIDES: Record<SectionId, Guide> = {
     ],
     needs: 'Importa solo versiones que tu iglesia tenga derecho a usar: RVR1960, NVI, NTV y LBLA tienen derechos de autor; la RV1909 es de dominio público.',
     problems: [
-      { q: 'Dice que no reconoce el formato', a: 'Acepto OSIS, Zefania, OpenSong y USFX en XML. Los módulos de e-Sword, MySword o SWORD todavía no se pueden importar.' },
+      { q: 'Dice que no reconoce el formato', a: 'Acepto OSIS, Zefania, OpenSong, USFX y Holy-Bible-XML (Beblia) en XML. Los módulos de e-Sword, MySword o SWORD todavía no se pueden importar.' },
       { q: 'Faltan libros', a: 'Solo se guardan los 66 libros de la Biblia protestante; al importar se avisa cuáles se omitieron.' },
       { q: 'Una cita abre otro libro', a: 'Escribe más letras del libro («Fil» es Filipenses, «Flm» es Filemón) o el nombre completo.' },
     ],
@@ -262,7 +262,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: '¿Por qué ya no se enciende el micrófono al abrir la app?', a: 'Ahora solo se enciende al entrar a Escenario, a Práctica o al medir tu rango vocal. Una vez encendido, sigue escuchando aunque cambies de sección.' },
   {
     q: '¿Qué versiones de la Biblia puedo usar?',
-    a: 'La Reina-Valera 1909 viene incluida (es de dominio público). Otras se importan en XML (OSIS, Zefania, OpenSong o USFX), solo si tu iglesia tiene derecho a usarlas.',
+    a: 'La Reina-Valera 1909 viene incluida (es de dominio público). Otras se importan en XML (OSIS, Zefania, OpenSong, USFX o Holy-Bible-XML de Beblia), solo si tu iglesia tiene derecho a usarlas.',
   },
   {
     q: '¿Puedo bajar canciones de Spotify?',

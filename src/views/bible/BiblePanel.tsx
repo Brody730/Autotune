@@ -593,7 +593,7 @@ function Versions({ bibles, onUse }: { bibles: BibleMeta[]; onUse(id: string): v
           <input ref={fileRef} type="file" hidden onChange={(e) => void onFile(e.target.files?.[0])} />
         </div>
         <p className="muted-text">
-          Acepta los formatos que usa OpenLP: <b>OSIS</b>, <b>Zefania</b>, <b>OpenSong</b> y <b>USFX</b> (archivos .xml), y los respaldos .json de esta app.
+          Acepta los formatos que usa OpenLP: <b>OSIS</b>, <b>Zefania</b>, <b>OpenSong</b> y <b>USFX</b>, además de <b>Holy-Bible-XML</b> (Beblia) (archivos .xml), y los respaldos .json de esta app.
         </p>
         <p className="muted-text">
           Importa solo versiones que tu iglesia tenga derecho a usar: la Reina-Valera 1960, NVI, NTV, LBLA y otras tienen derechos de autor. La Reina-Valera 1909 es de
