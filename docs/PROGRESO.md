@@ -151,6 +151,11 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 - `pptxImport.ts` saca el video de cada diapositiva (`Slide.video`: id en IndexedDB, `loop`, `muted`, `rect`) y
   `SlideView` lo reproduce con `playVideo` (En vivo y proyector; las miniaturas no). Sonido solo en el proyector.
 
+### Extra (2026-12-09) — 📖 Seguir leyendo ✅
+- `src/projection/bibleMore.ts` + `KeepReading` en `ProjectionPanel.tsx`: agrega el versículo anterior o el siguiente a
+  un pasaje (`proj.setPassage`), cruzando capítulos. El pasaje guarda `bibleId` y `n` (los viejos se resuelven por la
+  abreviatura).
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.

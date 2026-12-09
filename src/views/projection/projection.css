@@ -1306,3 +1306,54 @@
   border-radius: 6px;
   padding: 4px;
 }
+
+/* 📖 Seguir leyendo (debajo de un pasaje) */
+.proj-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 12px;
+}
+.proj-more-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  border: 1.5px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.proj-more-btn.next {
+  text-align: right;
+  align-items: flex-end;
+}
+.proj-more-btn:hover:not(:disabled) {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.proj-more-btn.hot {
+  border-style: solid;
+  border-color: var(--amber);
+}
+.proj-more-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.proj-more-head {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--amber);
+}
+.proj-more-text {
+  font-size: 0.8rem;
+  opacity: 0.75;
+  line-height: 1.3;
+}
+.proj-more-end {
+  align-self: center;
+  text-align: right;
+}
