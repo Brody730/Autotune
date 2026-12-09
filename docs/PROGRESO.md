@@ -3,7 +3,7 @@
 > **Léelo primero** si se retoma el proyecto en otra sesión (o si se acabó la conversación).
 > Resume qué se pidió, qué ya está hecho, cómo está armado el código y qué sigue.
 > El detalle de cada cambio está en [`CHANGELOG.md`](CHANGELOG.md).
-> Última actualización: **2026-12-02**.
+> Última actualización: **2026-12-08**.
 
 ## Qué se quiere construir
 
@@ -227,7 +227,7 @@ Para agregar una sección: `src/app/sections.ts` (id, icono, grupo) → `src/hel
 ## Cosas no verificadas todavía (probar con equipo real)
 
 - Micrófono real en el Escenario y la JAM con cuentas reales (Servicios, Banda).
-- Biblias reales en OSIS/Zefania/OpenSong de otras fuentes (solo archivos de prueba + RV1909).
+- Biblias reales en OSIS/Zefania/OpenSong de otras fuentes (solo archivos de prueba + RV1909). El formato Holy-Bible-XML (Beblia) sí se probó con una RVR1960 real (2026-12-08).
 - Proyección con proyector/2.ª pantalla real; abrir el .pptx en PowerPoint y el .xml en OpenLP; el PDF.
 - Letra y karaoke con una canción real separada por el motor (se probó con una pista sintética).
 - Alineación automática con el modelo real (descarga ~1.2 GB la primera vez); abrir el .rpp en REAPER y el MIDI en Ableton.

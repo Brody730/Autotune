@@ -23,13 +23,14 @@ Lockman…). En el mismo repositorio hay otras versiones en español con licenci
 
 ## Formatos que se pueden importar
 
-Los mismos que acepta OpenLP:
+Los mismos que acepta OpenLP, más el de Beblia:
 
 | Formato | Cómo se reconoce | Notas |
 |---|---|---|
 | **Zefania** | raíz `<XMLBIBLE>` | `BIBLEBOOK bnumber` → `CHAPTER cnumber` → `VERS vnumber`. Toma título, abreviatura y derechos de `<INFORMATION>`. Ignora `NOTE`, `XREF`, `CAPTION`. |
 | **OSIS** | `<osis>` / `<osisText>` | Versículos como contenedor (`<verse osisID>…</verse>`) o como marcas (`sID`/`eID`). Ignora notas y títulos. Datos de `<header><work>`. |
 | **OpenSong** | `<bible>` con `<b n>` | El libro se reconoce por su nombre; si el archivo trae los 66, también por su orden. |
+| **Holy-Bible-XML** (Beblia) | `<bible>` con `<book number>` | `testament` → `book number` (1–66) → `chapter number` → `verse number`. Nombre de `translation`, abreviatura del final de `link`, derechos de `status`. Es el formato de github.com/Beblia/Holy-Bible-XML-Format. |
 | **USFX** | `<usfx>` | Libros por código Paratext (`GEN`, `MAT`…), `<c>`, `<v>`…`<ve>`. Ignora notas al pie y referencias cruzadas. Nombre del libro de `<h>` o `<toc>`. |
 | Respaldo `.json` | `"format": "lsa-biblia"` | El que se descarga con «⤓ Respaldo» para pasar una versión a otro dispositivo. |
 

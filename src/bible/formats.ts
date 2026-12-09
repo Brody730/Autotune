@@ -3,18 +3,19 @@ import { parseXml } from './xml';
 
 /**
  * Lectores de Biblias en los formatos que usa OpenLP y compañía:
- * OSIS, Zefania, OpenSong y USFX (todos XML), más el «paquete» propio de la
+ * OSIS, Zefania, OpenSong, USFX y Beblia/Holy-Bible-XML (todos XML), más el «paquete» propio de la
  * app (.json), que sirve de respaldo para pasar Biblias a otro dispositivo.
  * Todo se convierte a `BiblePack`: libros → capítulos → versículos.
  */
 
-export type BibleFormat = 'osis' | 'zefania' | 'opensong' | 'usfx' | 'lsa';
+export type BibleFormat = 'osis' | 'zefania' | 'opensong' | 'usfx' | 'beblia' | 'lsa';
 
 export const FORMAT_NAMES: Record<BibleFormat, string> = {
   osis: 'OSIS',
   zefania: 'Zefania',
   opensong: 'OpenSong',
   usfx: 'USFX',
+  beblia: 'Holy-Bible-XML (Beblia)',
   lsa: 'Respaldo de la app (.json)',
 };
 
@@ -73,7 +74,12 @@ export function detectFormat(text: string): BibleFormat | null {
   if (/<XMLBIBLE[\s>]/i.test(head)) return 'zefania';
   if (/<(\w+:)?osis[\s>]/.test(head) || /<(\w+:)?osisText[\s>]/.test(head)) return 'osis';
   if (/<usfx[\s>]/i.test(head)) return 'usfx';
-  if (/<bible[\s>]/i.test(head) && /<b\s+n\s*=/i.test(t.slice(0, 200000))) return 'opensong';
+  if (/<bible[\s>]/i.test(head)) {
+    const body = t.slice(0, 200000);
+    if (/<b\s+n\s*=/i.test(body)) return 'opensong';
+    // Beblia / Holy-Bible-XML-Format: <bible translation> → <testament> → <book number> → <chapter number> → <verse number>
+    if (/<book\s[^>]*number\s*=/i.test(body)) return 'beblia';
+  }
   return null;
 }
 
@@ -353,6 +359,56 @@ function parseOpenSong(xml: string, out: Builder) {
   return { name: '', abbr: '', lang: '', rights: '' };
 }
 
+/**
+ * Beblia «Holy-Bible-XML-Format» (github.com/Beblia/Holy-Bible-XML-Format):
+ * los libros vienen numerados 1–66 (los que pasan de 66 son deuterocanónicos).
+ * Los datos de la versión están en los atributos de <bible>: translation, status (derechos), link.
+ */
+function parseBeblia(xml: string, out: Builder) {
+  const meta = { name: '', abbr: '', lang: '', rights: '' };
+  let book = 0;
+  let chapter = 0;
+  let verse = 0;
+  parseXml(xml, {
+    open(name, a, sc) {
+      const u = name.toLowerCase();
+      if (u === 'bible') {
+        // «Spanish RVR 1960 (Más información sobre…)» → «Spanish RVR 1960»
+        meta.name = (a.translation || a.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+        meta.rights = (a.status || a.copyright || '').trim();
+        meta.lang = (a.language || a.lang || '').trim();
+        // «Spanish RVR 1960» → idioma «es», nombre «RVR 1960»
+        if (/^(spanish|español|espanol)\s+\S/i.test(meta.name)) {
+          if (!meta.lang) meta.lang = 'es';
+          meta.name = meta.name.replace(/^\S+\s+/, '');
+        }
+        // «…/GEN.3.RVR1960» → «RVR1960»
+        const m = /\/[A-Z0-9]{3}\.\d+\.([\w-]+)\s*$/i.exec(a.link || '');
+        meta.abbr = (a.abbreviation || a.abbr || m?.[1] || '').trim();
+      } else if (u === 'book') {
+        const n = firstInt(a.number);
+        book = n >= 1 && n <= 66 ? n : 0;
+        if (!book) out.skipped.add(a.name || `n.º ${a.number}`);
+        else if (a.name) out.setName(book, a.name);
+        chapter = 0;
+        verse = 0;
+      } else if (u === 'chapter') {
+        chapter = firstInt(a.number);
+        verse = 0;
+      } else if (u === 'verse') verse = sc ? 0 : firstInt(a.number);
+    },
+    close(name) {
+      const u = name.toLowerCase();
+      if (u === 'verse') verse = 0;
+      else if (u === 'book') book = 0;
+    },
+    text(t) {
+      if (book && verse) out.add(book, chapter, verse, t);
+    },
+  });
+  return meta;
+}
+
 function fromPack(text: string): ParseResult {
   const p = JSON.parse(text) as BiblePack;
   if (p.format !== 'lsa-biblia' || !Array.isArray(p.books)) throw new Error('El archivo .json no es un respaldo de Biblia de esta app.');
@@ -374,16 +430,16 @@ function fromPack(text: string): ParseResult {
 }
 
 /** «spa-rv1909.usfx.xml» → «spa-rv1909» (nombre provisional si el archivo no trae título). */
-const baseName = (f: string) => f.replace(/\.(xml|json|txt)$/i, '').replace(/\.(usfx|osis|zefania|opensong)$/i, '');
+const baseName = (f: string) => f.replace(/\.(xml|json|txt)$/i, '').replace(/\.(usfx|osis|zefania|opensong|beblia)$/i, '');
 
 export function parseBible(text: string, fileName = ''): ParseResult {
   const format = detectFormat(text);
   if (!format) {
-    throw new Error('No reconozco el formato. Acepto Biblias en XML OSIS, Zefania, OpenSong o USFX (las que usa OpenLP) y respaldos .json de esta app.');
+    throw new Error('No reconozco el formato. Acepto Biblias en XML OSIS, Zefania, OpenSong, USFX (las que usa OpenLP) o Holy-Bible-XML (Beblia), y respaldos .json de esta app.');
   }
   if (format === 'lsa') return fromPack(text);
   const out = new Builder();
-  const parsers = { zefania: parseZefania, osis: parseOsis, usfx: parseUsfx, opensong: parseOpenSong };
+  const parsers = { zefania: parseZefania, osis: parseOsis, usfx: parseUsfx, opensong: parseOpenSong, beblia: parseBeblia };
   const meta = parsers[format](text, out);
   const { pack, verses } = out.build({
     name: meta.name || baseName(fileName) || 'Biblia sin nombre',

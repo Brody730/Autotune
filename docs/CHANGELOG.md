@@ -1351,3 +1351,32 @@ flowchart LR
 ## 2026-12-03 — Versión 0.1.2 de la app de escritorio
 
 - Versión **0.1.2** (`package.json`, `tauri.conf.json`, `Cargo.toml`) con ▶ Iniciar culto y la 🎚 mezcla en vivo; etiqueta `v0.1.2`.
+
+## 2026-12-08 — 📜 Importar Biblias en formato Holy-Bible-XML (Beblia)
+
+### Cambio
+- La Biblia ahora acepta el formato **Holy-Bible-XML** de Beblia (github.com/Beblia/Holy-Bible-XML-Format), el que se
+  baja de muchos sitios (p. ej. `SpanishRVR1960Bible.xml`): `<bible translation>` → `<testament>` → `<book number>` →
+  `<chapter number>` → `<verse number>`. Antes daba «No reconozco el formato», porque `<bible>` solo se aceptaba como
+  OpenSong (`<b n>`).
+- Datos de la versión desde los atributos de `<bible>`: nombre de `translation` (sin el «(Más información…)» final ni
+  el «Spanish» del inicio, que pasa a idioma `es`), abreviatura del final de `link` (`…/GEN.3.RVR1960` → `RVR1960`) y
+  derechos de `status`. Se revisan igual antes de guardar. Libros con número mayor a 66 se omiten (deuterocanónicos).
+- El mensaje de error, la caja «Agregar una versión» y la ayuda mencionan el formato nuevo.
+
+### Archivos afectados
+- `src/bible/formats.ts` (`beblia` en `BibleFormat`/`FORMAT_NAMES`, `detectFormat`, `parseBeblia`),
+  `src/views/bible/BiblePanel.tsx`, `src/help/guides.ts`, `docs/BIBLIA.md`.
+
+### Verificado
+- Con el archivo real `SpanishRVR1960Bible.xml` (4.7 MB) y `scripts/build-bible-pack.mjs` (mismo lector que la app):
+  «RVR 1960 (RVR1960) · beblia · 66 libros · 1189 capítulos · 31104 versículos»; Juan 3:16 y Salmo 119:105 correctos.
+- **No verificado**: importarlo desde la pantalla en el navegador (se probó el lector, no el botón).
+
+```mermaid
+flowchart LR
+    X["&lt;bible translation&gt;"] --> D{detectFormat}
+    D -- "&lt;b n&gt;" --> OS[OpenSong]
+    D -- "&lt;book number&gt;" --> BE[parseBeblia]
+    BE --> P[BiblePack] --> DB[(IndexedDB)]
+```
