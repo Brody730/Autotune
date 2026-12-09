@@ -1512,3 +1512,31 @@ flowchart LR
 - En vivo y en la pantalla del proyector (`#/salida`): el video avanza (`paused: false`), y con «Siguiente» cambia al
   video de la diapositiva 2 en las dos. Solo hay un `<video>` en el panel (las miniaturas no reproducen).
 - **No verificado**: la app de escritorio (camino de PowerPoint → imágenes + videos) y un video con sonido.
+
+## 2026-12-09 — 📖 «Seguir leyendo» en los pasajes de la Biblia (Proyección)
+
+### Cambio
+- Debajo de las diapositivas de un pasaje hay dos botones con la vista previa del versículo:
+  **«◀ Leer el anterior · Juan 3:15»** y **«Seguir leyendo · Juan 3:17 ▶»**. Cada clic agrega ese versículo al pasaje
+  (aunque no se haya elegido al principio), vuelve a armar las diapositivas (con los renglones elegidos) y cambia el
+  título («Juan 3:16-17»).
+- Al final de un capítulo sigue con el próximo (Juan 3:36 → 4:1) y al principio con el último del anterior; al final
+  del libro dice «Fin del libro». Se saltan los versículos vacíos de algunas Biblias.
+- Lo que está en vivo no se mueve: al agregar el anterior, la diapositiva en vivo se recorre para seguir en el mismo
+  texto. Si la última diapositiva está en vivo, «Seguir leyendo» se resalta; con → se pasa al versículo nuevo.
+
+### Archivos afectados
+- Nuevo `src/projection/bibleMore.ts` (`neighbor`, `withVerse`, `useNeighbor`).
+- `src/projection/model.ts` (`BiblePassage.bibleId` y `n`: de qué Biblia y libro salió), `src/projection/store.ts`
+  (`setPassage`), `src/views/projection/ProjectionPanel.tsx` (`KeepReading`; «＋ Biblia» guarda la Biblia),
+  `src/views/bible/BiblePanel.tsx` («📽 Proyectar» también), `projection.css` (`.proj-more*`), `src/help/guides.ts`.
+
+### Decisiones técnicas
+- Los pasajes agregados antes solo guardaban la abreviatura («RV1909») y el nombre del libro: se busca la Biblia por esa
+  abreviatura, así que también funcionan sin volver a agregarlos (si esa Biblia sigue instalada).
+- Si el texto del pasaje se editó a mano (✎), ya no tiene los versículos y no salen los botones.
+
+### Verificado (navegador local, RV1909)
+- Pasaje viejo «Génesis 19:16-18»: botones 19:15 / 19:19 con vista previa → 16-19 → 15-19 → 14-19; con la última
+  diapositiva en vivo, al agregar el anterior la pantalla siguió mostrando el mismo texto.
+- Pasaje nuevo «Juan 3:36» → «Seguir leyendo» → «Juan 3:36; Juan 4:1» y el siguiente ya es 4:2.

@@ -454,7 +454,7 @@ function Reader({
                 type: 'bible',
                 title: refLabel,
                 subtitle: bible.abbr || bible.name,
-                bible: { book: bookMeta.name, parts: [{ c: chapter, verses: vs }] },
+                bible: { book: bookMeta.name, bibleId: bible.id, n: bookMeta.n, parts: [{ c: chapter, verses: vs }] },
                 slides: bibleSlides(bookMeta.name, chapter, vs, bibleLines, charsPerLine(theme.aspect)),
               });
               goSection('proyeccion');

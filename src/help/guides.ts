@@ -186,6 +186,7 @@ export const GUIDES: Record<SectionId, Guide> = {
       '✎ edita las diapositivas como texto: cada bloque separado por un renglón en blanco es una diapositiva y [Coro] nombra la sección.',
       'En las canciones con el coro escrito una sola vez, el coro se repite solo después de cada estrofa.',
       'Los pasajes de la Biblia salen en diapositivas de máximo 3 renglones (un versículo largo se parte). Se cambia en «＋ Biblia» → «Renglones por diapositiva» y se vuelven a repartir los pasajes del orden.',
+      '📖 Seguir leyendo: debajo de las diapositivas de un pasaje están «◀ Leer el anterior» y «Seguir leyendo ▶» (con el versículo que sigue). Cada clic agrega un versículo, aunque no lo hayas elegido al principio, y sigue en el próximo capítulo. Lo que está en vivo no se mueve.',
       'Desde el Himnario («📽 Proyectar») y la Biblia (selecciona versículos → «📽 Proyectar») también se agregan al orden.',
       '«⤓ PowerPoint» y «🖨 PDF / Imprimir» exportan todo el orden; «⤓ OpenLyrics» exporta una canción para OpenLP.',
       '«💾 Guardar orden» guarda el servicio en un archivo para abrirlo en otra compu.',

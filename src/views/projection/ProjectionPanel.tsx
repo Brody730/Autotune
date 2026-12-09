@@ -26,6 +26,7 @@ import {
   Theme,
   uid,
 } from '../../projection/model';
+import { Dir, neighbor, useNeighbor, withVerse } from '../../projection/bibleMore';
 import { openOutput } from '../../projection/output';
 import { importPptx, pptxTexts, pptxVideos, slidesFromImages } from '../../projection/pptxImport';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
@@ -349,6 +350,7 @@ export default function ProjectionPanel() {
           ) : (
             <p className="muted-text">Elige un elemento del orden para ver sus diapositivas. Un clic en una diapositiva la pone en vivo.</p>
           )}
+          {item?.type === 'bible' && item.bible && item.slides.length ? <KeepReading item={item} /> : null}
         </section>
 
         {/* ── En vivo ── */}
@@ -531,6 +533,58 @@ function BibleLines() {
   );
 }
 
+/**
+ * 📖 Debajo de un pasaje: agregar el versículo anterior o seguir leyendo (el
+ * siguiente), aunque no se hayan elegido al principio.
+ */
+function KeepReading({ item }: { item: ProjItem }) {
+  const bibles = useBibles();
+  const prev = useNeighbor(item, 'prev', bibles);
+  const next = useNeighbor(item, 'next', bibles);
+  const live = useProj((s) => s.live);
+  const [busy, setBusy] = useState(false);
+  if (prev === null && next === null) return null;
+
+  const add = async (dir: Dir) => {
+    if (!bibles || busy) return;
+    setBusy(true);
+    try {
+      const nb = await neighbor(item, dir, bibles);
+      if (!nb) return;
+      const { bible, title } = withVerse(item, dir, nb, bibles);
+      // Si estaba en vivo la última diapositiva, se queda ahí: con → entra el versículo nuevo
+      proj.setPassage(item.id, bible, title, dir === 'prev');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const short = (t: string) => (t.length > 70 ? `${t.slice(0, 68).trimEnd()}…` : t);
+  const onLast = live?.itemId === item.id && live.idx === item.slides.length - 1;
+
+  return (
+    <div className="proj-more">
+      {prev ? (
+        <button className="proj-more-btn prev" onClick={() => void add('prev')} disabled={busy} title={`Agregar ${prev.ref} antes del pasaje`}>
+          <span className="proj-more-head">◀ Leer el anterior · {prev.ref}</span>
+          <span className="proj-more-text">{short(prev.t)}</span>
+        </button>
+      ) : (
+        <span />
+      )}
+      {next ? (
+        <button className={`proj-more-btn next ${onLast ? 'hot' : ''}`} onClick={() => void add('next')} disabled={busy} title={`Agregar ${next.ref} al final del pasaje`}>
+          <span className="proj-more-head">Seguir leyendo · {next.ref} ▶</span>
+          <span className="proj-more-text">{short(next.t)}</span>
+        </button>
+      ) : next === null ? (
+        <span className="muted-text proj-more-end">Fin del libro</span>
+      ) : (
+        <span />
+      )}
+    </div>
+  );
+}
+
 function AddBible({ onClose }: { onClose(): void }) {
   const bibles = useBibles();
   const bibleLines = useProj((s) => s.bibleLines);
@@ -559,7 +613,7 @@ function AddBible({ onClose }: { onClose(): void }) {
       bm.chapters === 1 && ref.ranges.every((r) => r.v1 === null && r.v2 === null) ? ref.ranges.map((r) => ({ c1: 1, v1: r.c1, c2: 1, v2: r.c2 })) : ref.ranges;
     const slides: Slide[] = [];
     const labelParts: string[] = [];
-    const passage: BiblePassage = { book: bm.name, parts: [] };
+    const passage: BiblePassage = { book: bm.name, bibleId: bible.id, n: bm.n, parts: [] };
     for (const r of ranges) {
       for (let c = r.c1; c <= Math.min(r.c2, bm.chapters); c++) {
         const vs = (await getChapter(bible.id, bm.n, c)) ?? [];

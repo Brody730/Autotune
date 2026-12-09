@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { deleteMediaOf } from './media';
-import { charsPerLine, DEFAULT_THEME, passageSlides, ProjItem, Slide, Theme } from './model';
+import { BiblePassage, charsPerLine, DEFAULT_THEME, passageSlides, ProjItem, Slide, Theme } from './model';
 import { repeatTarget, sectionSpans, spanAt } from './sections';
 
 /**
@@ -374,6 +374,23 @@ export const proj = {
       live = it && it.slides.length ? { itemId: it.id, idx: Math.min(live.idx, it.slides.length - 1) } : null;
     }
     set({ bibleLines: n, items, live });
+  },
+  /**
+   * Cambia los versículos de un pasaje («Seguir leyendo») y vuelve a armar sus
+   * diapositivas. Si se agregó antes (`front`), la diapositiva en vivo se recorre
+   * para seguir mostrando el mismo texto.
+   */
+  setPassage(id: string, bible: BiblePassage, title: string, front = false) {
+    const old = state.items.find((i) => i.id === id);
+    if (!old) return;
+    const slides = passageSlides(bible, state.bibleLines, charsPerLine(state.theme.aspect));
+    const items = state.items.map((i) => (i.id === id ? { ...i, bible, title, slides, timing: undefined } : i));
+    let live = state.live;
+    if (live?.itemId === id) {
+      const idx = front ? live.idx + slides.length - old.slides.length : live.idx;
+      live = { itemId: id, idx: Math.max(0, Math.min(idx, slides.length - 1)) };
+    }
+    set({ items, live });
   },
   /** Logo propio (PNG con fondo transparente de preferencia). Solo en este dispositivo. */
   setLogoImage(dataUrl: string | null): boolean {

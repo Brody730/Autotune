@@ -38,6 +38,10 @@ export interface SlideVideo {
 /** Versículos de donde salió un pasaje (para volver a repartirlo con otra cantidad de renglones). */
 export interface BiblePassage {
   book: string;
+  /** De qué Biblia instalada salió (para «Seguir leyendo»). */
+  bibleId?: string;
+  /** Número del libro (1 = Génesis). */
+  n?: number;
   parts: { c: number; verses: { v: number; t: string }[] }[];
 }
 
