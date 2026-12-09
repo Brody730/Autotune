@@ -131,6 +131,13 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
   `StemPlayer.setMaster`; `MixPanel` en `TrackControls.tsx`): volumen general, 🎤 Sin voz, M/S/volumen por instrumento,
   💾 Guardar mezcla en la pista (el solo no se guarda).
 
+### Extra (2026-12-08) — 📜 Biblias de Beblia y 🔎 autocompletar ✅
+- **Holy-Bible-XML (Beblia)** (`parseBeblia` en `src/bible/formats.ts`, PR #13 en `main`): la RVR1960 que se baja de
+  github.com/Beblia ya se importa (antes «No reconozco el formato»).
+- **Autocompletar** en Proyección → ＋ Biblia (`src/bible/suggest.ts`, `src/views/bible/BibleRefInput.tsx`): libros,
+  capítulos, versículos, rangos y frases mientras se escribe; Enter agrega, Tab completa, Esc cierra la lista.
+  `BibleRefInput` se puede reutilizar (p. ej. en la búsqueda de la sección Biblia).
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
