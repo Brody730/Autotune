@@ -99,8 +99,13 @@ export function OutputWindow() {
           bgImage={st.bgImage}
           mode={st.mode}
           logoText={st.logoText}
+          logoImage={st.logoImage}
           image={st.slide?.image}
           full={st.slide?.full}
+          rows={st.slide?.rows}
+          video={st.slide?.video}
+          playVideo
+          videoSound
         />
       ) : (
         <SlideView fill text={null} theme={DEFAULT_THEME} bgImage={null} mode="logo" logoText="Esperando la proyección…" />

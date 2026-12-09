@@ -36,7 +36,8 @@ export async function pptxBlob(items: ProjItem[], theme: Theme, bgImage: string 
   const W = wide ? 13.333 : 10;
   const H = 7.5;
   const color = theme.color.replace('#', '').toUpperCase();
-  const face = FONTS[theme.font].pptx;
+  const font = FONTS[theme.font];
+  const face = font.pptx;
   const useImage = theme.bg === 'image' && !!bgImage;
 
   for (const item of items) {
@@ -55,7 +56,7 @@ export async function pptxBlob(items: ProjItem[], theme: Theme, bgImage: string 
         });
       }
       const text = theme.upper ? s.text.toUpperCase() : s.text;
-      const pt = Math.max(16, Math.min(80, Math.round(estimateFontRatio(text, W / H) * H * 72 * theme.scale)));
+      const pt = Math.max(16, Math.min(80, Math.round(estimateFontRatio(text, W / H, s.rows) * H * 72 * theme.scale)));
       slide.addText(text, {
         x: W * 0.06,
         y: H * 0.08,
@@ -65,13 +66,24 @@ export async function pptxBlob(items: ProjItem[], theme: Theme, bgImage: string 
         valign: 'middle',
         fontFace: face,
         fontSize: pt,
+        italic: !!font.italic,
         color,
         fit: 'shrink',
         shadow: theme.shadow ? { type: 'outer', blur: 6, offset: 2, angle: 90, color: '000000', opacity: 0.6 } : undefined,
       });
       const footer = footerFor(item, s);
       if (theme.footer && footer) {
-        slide.addText(footer, { x: W * 0.06, y: H * 0.88, w: W * 0.88, h: H * 0.08, align: theme.align, fontFace: face, fontSize: 14, color });
+        slide.addText(font.footerUpper ? footer.toUpperCase() : footer, {
+          x: W * 0.06,
+          y: H * 0.88,
+          w: W * 0.88,
+          h: H * 0.08,
+          align: theme.align,
+          fontFace: font.footerCss ? 'Consolas' : face,
+          fontSize: 14,
+          charSpacing: font.footerUpper ? 2 : undefined,
+          color,
+        });
       }
     }
   }

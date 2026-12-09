@@ -16,6 +16,8 @@ export default defineConfig(({ mode }) => {
         ? null
         : VitePWA({
             registerType: 'autoUpdate',
+            // Letras y fondos de los estilos de Proyección también sin internet
+            workbox: { globPatterns: ['**/*.{js,wasm,css,html,woff2}', 'estilos/*.svg'] },
             manifest: {
               name: 'Live Stage Assistant',
               short_name: 'LSA',

@@ -3,7 +3,7 @@
 > **Léelo primero** si se retoma el proyecto en otra sesión (o si se acabó la conversación).
 > Resume qué se pidió, qué ya está hecho, cómo está armado el código y qué sigue.
 > El detalle de cada cambio está en [`CHANGELOG.md`](CHANGELOG.md).
-> Última actualización: **2026-12-08**.
+> Última actualización: **2026-12-09**.
 
 ## Qué se quiere construir
 
@@ -137,6 +137,19 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 - **Autocompletar** en Proyección → ＋ Biblia (`src/bible/suggest.ts`, `src/views/bible/BibleRefInput.tsx`): libros,
   capítulos, versículos, rangos y frases mientras se escribe; Enter agrega, Tab completa, Esc cierra la lista.
   `BibleRefInput` se puede reutilizar (p. ej. en la búsqueda de la sección Biblia).
+
+### Extra (2026-12-09) — 🎨 Estilo Jóvenes, Biblia en 3 renglones y logo propio ✅
+- **Estilos** en «🎨 Tema» (`STYLES` en `src/projection/model.ts`): Clásico, Jóvenes y Jóvenes claro, del brief de
+  identidad de Jóvenes Emmanuel (carpeta `TEMPLO/Jovenes2027/IDENTIDAD` del dueño): retícula «campo» de fondo
+  (`public/estilos/`), letra Galería (Instrument Serif itálica + IBM Plex Mono, paquetes `@fontsource`).
+- **Biblia ≤ 3 renglones** (`bibleSlides` + `Slide.rows` + medición en `SlideView`); se cambia en «＋ Biblia» y re-reparte
+  los pasajes del orden (`ProjItem.bible`).
+- **Logo propio** (`logoImage`, `localStorage` `lsa.proj.logo`): solo en ese dispositivo, en «✨ Logo» y en la esquina.
+  Si se quiere que siga a la cuenta en varias compus, faltaría guardarlo en Supabase (perfil o Storage).
+
+### Extra (2026-12-09) — 🎬 Videos del PowerPoint ✅
+- `pptxImport.ts` saca el video de cada diapositiva (`Slide.video`: id en IndexedDB, `loop`, `muted`, `rect`) y
+  `SlideView` lo reproduce con `playVideo` (En vivo y proyector; las miniaturas no). Sonido solo en el proyector.
 
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).

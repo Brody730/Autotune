@@ -11,7 +11,9 @@ import { download, exportPptx, fileSlug, openLyrics } from '../../projection/exp
 import {
   BACKGROUNDS,
   bibleSlides,
+  BiblePassage,
   BgPreset,
+  charsPerLine,
   editorToSlides,
   FONTS,
   FontChoice,
@@ -19,11 +21,13 @@ import {
   Slide,
   slidesToEditor,
   songSlides,
+  STYLES,
   textSlides,
+  Theme,
   uid,
 } from '../../projection/model';
 import { openOutput } from '../../projection/output';
-import { importPptx, pptxTexts, slidesFromImages } from '../../projection/pptxImport';
+import { importPptx, pptxTexts, pptxVideos, slidesFromImages } from '../../projection/pptxImport';
 import { footerFor, proj, useOutputConnected, useProj } from '../../projection/store';
 import { SlideView } from '../../projection/SlideView';
 import { playOrLoad } from '../../projection/trackPlayer';
@@ -55,6 +59,7 @@ export default function ProjectionPanel() {
   const theme = useProj((s) => s.theme);
   const bgImage = useProj((s) => s.bgImage);
   const logoText = useProj((s) => s.logoText);
+  const logoImage = useProj((s) => s.logoImage);
   const connected = useOutputConnected();
   const [dialog, setDialog] = useState<null | 'song' | 'bible' | 'text' | 'service' | 'theme' | { edit: string }>(null);
   const [msg, setMsg] = useState('');
@@ -127,22 +132,26 @@ export default function ProjectionPanel() {
     try {
       let item: ProjItem | null = null;
       let why = '';
+      let badVideos = 0;
       if (IS_DESKTOP && /Windows/i.test(navigator.userAgent)) {
         setMsg(`Abriendo «${f.name}» con PowerPoint para que se vea idéntica… (unos segundos)`);
         try {
-          const [images, texts] = await Promise.all([pptxToImages(f), pptxTexts(f)]);
-          item = await slidesFromImages(f.name, images, texts);
+          const [images, texts, vids] = await Promise.all([pptxToImages(f), pptxTexts(f), pptxVideos(f).catch(() => null)]);
+          item = await slidesFromImages(f.name, images, texts, vids && vids.videos.length === images.length ? vids : null);
         } catch (e) {
           why = (e as Error).message || String(e);
         }
       }
-      item ??= await importPptx(f, setMsg);
+      if (!item) ({ item, badVideos } = await importPptx(f, setMsg));
       proj.addItem(item);
       const n = `${item.slides.length} diapositiva${item.slides.length === 1 ? '' : 's'}`;
+      const videos = new Set(item.slides.map((s) => s.video?.id).filter(Boolean)).size;
+      const withVideo = videos ? ` ${videos} video${videos === 1 ? '' : 's'} se reproducen solos.` : '';
+      const bad = badVideos ? ` ⚠ ${badVideos} video${badVideos === 1 ? '' : 's'} en un formato que el navegador no reproduce (wmv/avi): conviértelos a MP4.` : '';
       setMsg(
         item.slides[0]?.full
-          ? `✓ «${item.title}»: ${n}, idénticas a PowerPoint. Ponlas en vivo como cualquier otra (→ / Espacio).`
-          : `✓ «${item.title}»: ${n} con su texto e imágenes, con tu tema.${why ? ` (${why})` : ''} ${IS_DESKTOP ? '' : 'Para que se vea idéntica a PowerPoint usa la app de escritorio en Windows.'}`,
+          ? `✓ «${item.title}»: ${n}, idénticas a PowerPoint.${withVideo} Ponlas en vivo como cualquier otra (→ / Espacio).`
+          : `✓ «${item.title}»: ${n} con su texto e imágenes, con tu tema.${withVideo}${bad}${why ? ` (${why})` : ''} ${IS_DESKTOP || videos ? '' : 'Para que se vea idéntica a PowerPoint usa la app de escritorio en Windows.'}`,
       );
     } catch (e) {
       setMsg(`⚠ ${(e as Error).message}`);
@@ -331,7 +340,7 @@ export default function ProjectionPanel() {
                 return (
                   <button key={i} className={`proj-thumb ${isLive ? 'live' : ''}`} onClick={() => proj.goLive(item.id, i)} title="Poner en vivo">
                     <span className="proj-thumb-label">{newSection ? s.section : ' '}</span>
-                    <SlideView text={s.text} footer={footerFor(item, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} />
+                    <SlideView text={s.text} footer={footerFor(item, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} rows={s.rows} logoImage={logoImage} />
                     <span className="proj-thumb-text">{s.text}</span>
                   </button>
                 );
@@ -354,8 +363,12 @@ export default function ProjectionPanel() {
             bgImage={bgImage}
             mode={mode}
             logoText={logoText}
+            logoImage={logoImage}
             image={liveSlide?.image}
             full={liveSlide?.full}
+            rows={liveSlide?.rows}
+            video={liveSlide?.video}
+            playVideo
             className="proj-live-view"
           />
           <div className="proj-live-btns">
@@ -502,8 +515,26 @@ function LinesPerSlide() {
   );
 }
 
+function BibleLines() {
+  const n = useProj((s) => s.bibleLines);
+  return (
+    <label className="proj-inline">
+      Renglones por diapositiva
+      <select value={n} onChange={(e) => proj.setBibleLines(Number(e.target.value))}>
+        {[2, 3, 4, 5, 6].map((k) => (
+          <option key={k} value={k}>
+            {k === 3 ? '3 (recomendado)' : k}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function AddBible({ onClose }: { onClose(): void }) {
   const bibles = useBibles();
+  const bibleLines = useProj((s) => s.bibleLines);
+  const aspect = useProj((s) => s.theme.aspect);
   const [vid, setVid] = useState(() => {
     try {
       return localStorage.getItem('lsa.bible.v') ?? '';
@@ -528,6 +559,7 @@ function AddBible({ onClose }: { onClose(): void }) {
       bm.chapters === 1 && ref.ranges.every((r) => r.v1 === null && r.v2 === null) ? ref.ranges.map((r) => ({ c1: 1, v1: r.c1, c2: 1, v2: r.c2 })) : ref.ranges;
     const slides: Slide[] = [];
     const labelParts: string[] = [];
+    const passage: BiblePassage = { book: bm.name, parts: [] };
     for (const r of ranges) {
       for (let c = r.c1; c <= Math.min(r.c2, bm.chapters); c++) {
         const vs = (await getChapter(bible.id, bm.n, c)) ?? [];
@@ -535,12 +567,13 @@ function AddBible({ onClose }: { onClose(): void }) {
         const to = c === r.c2 && r.v2 !== null ? r.v2 : vs.length;
         const sel = vs.map((t, i) => ({ v: i + 1, t })).filter((x) => x.t && x.v >= from && x.v <= to);
         if (!sel.length) continue;
-        slides.push(...bibleSlides(bm.name, c, sel));
+        passage.parts.push({ c, verses: sel });
+        slides.push(...bibleSlides(bm.name, c, sel, bibleLines, charsPerLine(aspect)));
         labelParts.push(formatRef(bm.name, c, from === 1 && to === vs.length ? [] : sel.map((x) => x.v)));
       }
     }
     if (!slides.length) return setErr('No encontré esos versículos.');
-    proj.addItem({ id: uid(), type: 'bible', title: labelParts.join('; '), subtitle: bible.abbr || bible.name, slides });
+    proj.addItem({ id: uid(), type: 'bible', title: labelParts.join('; '), subtitle: bible.abbr || bible.name, slides, bible: passage });
     onClose();
   };
 
@@ -569,9 +602,10 @@ function AddBible({ onClose }: { onClose(): void }) {
             />
           </div>
           {err ? <p className="err-text">{err}</p> : null}
+          <BibleLines />
           <p className="muted-text">
             Escribe un libro, una cita o unas palabras y elige de la lista (↑ ↓ y Enter, o Tab para completar). Los versículos se
-            reparten en diapositivas de unas 4 líneas, con la cita y la versión al pie.
+            reparten en diapositivas de máximo {bibleLines} renglones (un versículo largo se parte), con la cita y la versión al pie.
           </p>
           <div className="proj-dialog-foot">
             <button className="cta" onClick={() => void add()}>
@@ -669,17 +703,20 @@ function AddService({ onClose }: { onClose(): void }) {
 function EditItem({ id, onClose }: { id: string; onClose(): void }) {
   const item = useProj((s) => s.items.find((i) => i.id === id));
   const lps = useProj((s) => s.linesPerSlide);
+  const bibleLines = useProj((s) => s.bibleLines);
   const [title, setTitle] = useState(item?.title ?? '');
   const [text, setText] = useState(() => (item ? slidesToEditor(item.slides) : ''));
   if (!item) return null;
   const save = () => {
     const edited = editorToSlides(text, item.slides[0]?.section ?? item.title);
     // PowerPoint importado: cada diapositiva conserva su imagen si no cambió la cantidad
-    const slides =
+    const kept =
       edited.length === item.slides.length ? edited.map((s, i) => ({ ...s, image: item.slides[i].image, full: item.slides[i].full })) : edited;
-    // Si cambian las diapositivas, los tiempos de la pista ya no corresponden
+    // Pasajes de la Biblia: siguen con su máximo de renglones
+    const slides = item.type === 'bible' ? kept.map((s) => ({ ...s, rows: bibleLines })) : kept;
+    // Si cambian las diapositivas, los tiempos de la pista ya no corresponden (y un pasaje editado ya no se vuelve a repartir solo)
     const same = slides.length === item.slides.length && slides.every((s, i) => s.text === item.slides[i].text);
-    proj.updateItem(item.id, { title: title.trim() || item.title, slides, ...(same ? {} : { timing: undefined }) });
+    proj.updateItem(item.id, { title: title.trim() || item.title, slides, ...(same ? {} : { timing: undefined, bible: undefined }) });
     onClose();
   };
   return (
@@ -727,13 +764,48 @@ function shrinkImage(f: File): Promise<string> {
   });
 }
 
+/** Logo: PNG (conserva lo transparente), de máximo 1200 px. */
+function shrinkLogo(f: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1200 / img.width, 1200 / img.height);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * k));
+      c.height = Math.max(1, Math.round(img.height * k));
+      c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/png'));
+    };
+    img.onerror = () => reject(new Error('No se pudo leer la imagen del logo.'));
+    img.src = URL.createObjectURL(f);
+  });
+}
+
+/** ¿El tema actual es este estilo? (fondo, letra y color iguales) */
+const isStyle = (t: Theme, p: Partial<Theme>) => p.bg === t.bg && p.font === t.font && p.color === t.color;
+
 function ThemeDialog({ onClose }: { onClose(): void }) {
   const theme = useProj((s) => s.theme);
   const bgImage = useProj((s) => s.bgImage);
   const logoText = useProj((s) => s.logoText);
+  const logoImage = useProj((s) => s.logoImage);
   const [err, setErr] = useState('');
   const imgRef = useRef<HTMLInputElement>(null);
+  const logoRef = useRef<HTMLInputElement>(null);
   const sample = 'Cantad alegres a Dios,\nhabitantes de toda la tierra';
+
+  const onLogo = async (f: File | undefined) => {
+    if (!f) return;
+    setErr('');
+    try {
+      if (!proj.setLogoImage(await shrinkLogo(f))) setErr('El logo es muy pesado para guardarlo. Prueba con un PNG más chico.');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      if (logoRef.current) logoRef.current.value = '';
+    }
+  };
 
   const onImage = async (f: File | undefined) => {
     if (!f) return;
@@ -751,9 +823,25 @@ function ThemeDialog({ onClose }: { onClose(): void }) {
     <Dialog title="Tema de las diapositivas" onClose={onClose} wide>
       <div className="proj-theme">
         <div className="proj-theme-preview">
-          <SlideView text={sample} footer="Salmo 66:1 · RV1909" theme={theme} bgImage={bgImage} />
+          <SlideView text={sample} footer="Salmo 66:1 · RV1909" theme={theme} bgImage={bgImage} logoImage={logoImage} rows={3} />
+          {logoImage ? <SlideView text={null} theme={theme} bgImage={bgImage} mode="logo" logoText={logoText} logoImage={logoImage} /> : null}
         </div>
         <div className="proj-theme-form">
+          <span className="proj-label">Estilos</span>
+          <div className="proj-styles">
+            {STYLES.map((st) => (
+              <button
+                key={st.id}
+                className={`proj-style ${isStyle(theme, st.theme) ? 'on' : ''}`}
+                onClick={() => proj.setTheme(st.theme)}
+                title={`Usar el estilo «${st.label}»`}
+              >
+                <SlideView text="Dios con nosotros" footer="Mateo 1:23 · RVR1960" theme={{ ...theme, ...st.theme, logoCorner: false }} bgImage={null} />
+                <span>{st.label}</span>
+              </button>
+            ))}
+          </div>
+
           <span className="proj-label">Fondo</span>
           <div className="proj-swatches">
             {(Object.keys(BACKGROUNDS) as Exclude<BgPreset, 'image'>[]).map((k) => (
@@ -791,7 +879,7 @@ function ThemeDialog({ onClose }: { onClose(): void }) {
             ))}
           </div>
           <div className="proj-row">
-            {['#ffffff', '#ffe9b0', '#bfe6ff', '#111111'].map((c) => (
+            {['#ffffff', '#f1ebdd', '#ffe9b0', '#bfe6ff', '#111111', '#000000'].map((c) => (
               <button key={c} className={`proj-color ${theme.color === c ? 'on' : ''}`} style={{ background: c }} onClick={() => proj.setTheme({ color: c })} aria-label={`Color ${c}`} />
             ))}
             <label className="proj-inline">
@@ -825,8 +913,37 @@ function ThemeDialog({ onClose }: { onClose(): void }) {
               4:3
             </button>
           </div>
+          <span className="proj-label">Logo</span>
+          <div className="proj-row">
+            {logoImage ? (
+              <img
+                className="proj-logo-thumb"
+                src={logoImage}
+                alt="Tu logo"
+                style={{ background: theme.color === '#000000' || theme.color === '#111111' ? '#f1ebdd' : '#191919' }}
+              />
+            ) : null}
+            <button className="ctl small" onClick={() => logoRef.current?.click()}>
+              {logoImage ? 'Cambiar logo' : 'Subir logo (PNG)'}
+            </button>
+            {logoImage ? (
+              <>
+                <button className={`ctl small ${theme.logoCorner ? 'active' : ''}`} onClick={() => proj.setTheme({ logoCorner: !theme.logoCorner })}>
+                  En la esquina de las diapositivas
+                </button>
+                <button className="ctl small" onClick={() => proj.setLogoImage(null)}>
+                  Quitar logo
+                </button>
+              </>
+            ) : null}
+            <input ref={logoRef} type="file" accept="image/*" hidden onChange={(e) => void onLogo(e.target.files?.[0])} />
+          </div>
+          <p className="muted-text">
+            Se guarda solo en este dispositivo (no se comparte ni va en «Guardar orden»). Sale en el botón «✨ Logo» y, si quieres, chiquito
+            abajo a la derecha. Usa la versión en blanco para fondos oscuros y la negra para fondos claros.
+          </p>
           <label className="proj-inline wide">
-            Texto del botón «Logo»
+            {logoImage ? 'Texto debajo del logo (opcional)' : 'Texto del botón «Logo»'}
             <input className="proj-input" value={logoText} onChange={(e) => proj.setLogoText(e.target.value)} placeholder="Bienvenidos · Iglesia …" />
           </label>
         </div>
@@ -844,6 +961,7 @@ function ThemeDialog({ onClose }: { onClose(): void }) {
 function PrintSlides({ items, onDone }: { items: ProjItem[]; onDone(): void }) {
   const theme = useProj((s) => s.theme);
   const bgImage = useProj((s) => s.bgImage);
+  const logoImage = useProj((s) => s.logoImage);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -863,7 +981,7 @@ function PrintSlides({ items, onDone }: { items: ProjItem[]; onDone(): void }) {
       {items.flatMap((it) =>
         it.slides.map((s, i) => (
           <div key={`${it.id}-${i}`} className="print-slide">
-            <SlideView text={s.text} footer={footerFor(it, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} />
+            <SlideView text={s.text} footer={footerFor(it, s)} theme={theme} bgImage={bgImage} image={s.image} full={s.full} rows={s.rows} logoImage={logoImage} />
           </div>
         )),
       )}
