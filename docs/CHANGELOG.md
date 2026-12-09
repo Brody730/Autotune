@@ -1540,3 +1540,19 @@ flowchart LR
 - Pasaje viejo «Génesis 19:16-18»: botones 19:15 / 19:19 con vista previa → 16-19 → 15-19 → 14-19; con la última
   diapositiva en vivo, al agregar el anterior la pantalla siguió mostrando el mismo texto.
 - Pasaje nuevo «Juan 3:36» → «Seguir leyendo» → «Juan 3:36; Juan 4:1» y el siguiente ya es 4:2.
+
+## 2026-12-09 — 🖥 Vista «En vivo» más grande en Proyección
+
+### Cambio
+- La sección Proyección usa hasta **1640 px** de ancho (antes 1100, como las demás secciones) y la columna «En vivo»
+  es **tan ancha como la de diapositivas** (antes era la más angosta). Así se distingue qué se está proyectando.
+- En una pantalla de 1920: la vista en vivo pasa de ~270 px a **584 × 328 px**. En 1366 (laptop): ~358 px.
+- La columna «Orden» conserva su ancho mínimo (255 px) para que los títulos no se partan.
+
+### Archivos afectados
+- `src/views/projection/projection.css` (`.section.sec-proyeccion` y columnas de `.proj-grid`).
+
+### Verificado (navegador local)
+- 1900 × 950: Orden 329 · Diapositivas 614 · En vivo 614 px; sin barra horizontal.
+- 1366 × 768: Orden 255 · Diapositivas 388 · En vivo 388 px; títulos del orden sin partirse. Debajo de 1100 px se
+  sigue usando el acomodo de antes (en vivo arriba).

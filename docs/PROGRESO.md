@@ -156,6 +156,9 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
   un pasaje (`proj.setPassage`), cruzando capítulos. El pasaje guarda `bibleId` y `n` (los viejos se resuelven por la
   abreviatura).
 
+### Extra (2026-12-09) — 🖥 En vivo más grande ✅
+- Proyección usa hasta 1640 px (`.section.sec-proyeccion`) y la columna «En vivo» es tan ancha como la de diapositivas.
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.

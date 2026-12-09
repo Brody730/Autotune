@@ -158,9 +158,14 @@
   color: var(--amber);
   font-size: 0.9rem;
 }
+/* En pantallas grandes, Proyección usa más ancho: la vista «En vivo» se distingue mejor */
+.section.sec-proyeccion {
+  max-width: 1640px;
+}
 .proj-grid {
   display: grid;
-  grid-template-columns: minmax(230px, 0.9fr) minmax(0, 1.7fr) minmax(280px, 1.1fr);
+  /* Orden · Diapositivas · En vivo (la vista en vivo tan ancha como las diapositivas) */
+  grid-template-columns: minmax(255px, 0.75fr) minmax(0, 1.4fr) minmax(300px, 1.4fr);
   gap: 14px;
   align-items: start;
 }
