@@ -5,7 +5,7 @@ import { BibleRef, formatRef, parseReference, versesInChapter } from '../../bibl
 import { highlight, Hit, searchWords } from '../../bible/search';
 import { BibleMeta, BUILTIN, deleteBible, exportPack, getChapter, installBuiltin, saveBible, updateBible, useBibles } from '../../bible/store';
 import { go as goSection } from '../../app/sections';
-import { bibleSlides, uid } from '../../projection/model';
+import { bibleSlides, charsPerLine, uid } from '../../projection/model';
 import { proj } from '../../projection/store';
 import './bible.css';
 
@@ -447,12 +447,15 @@ function Reader({
             className="ctl"
             onClick={() => {
               if (!verses || !bookMeta) return;
+              const { bibleLines, theme } = proj.get();
+              const vs = sel.map((v) => ({ v, t: verses[v - 1] ?? '' })).filter((x) => x.t);
               proj.addItem({
                 id: uid(),
                 type: 'bible',
                 title: refLabel,
                 subtitle: bible.abbr || bible.name,
-                slides: bibleSlides(bookMeta.name, chapter, sel.map((v) => ({ v, t: verses[v - 1] ?? '' })).filter((x) => x.t)),
+                bible: { book: bookMeta.name, parts: [{ c: chapter, verses: vs }] },
+                slides: bibleSlides(bookMeta.name, chapter, vs, bibleLines, charsPerLine(theme.aspect)),
               });
               goSection('proyeccion');
             }}

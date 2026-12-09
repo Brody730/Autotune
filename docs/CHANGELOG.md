@@ -1421,3 +1421,94 @@ flowchart LR
     L & C --> I[Completa el campo]
     V & F --> A[Agrega al orden]
 ```
+
+## 2026-12-09 — 🎨 Estilo «Jóvenes», Biblia en máximo 3 renglones y logo propio en Proyección
+
+### Cambio
+- **Estilos listos** en «🎨 Tema» (con vista previa): **Clásico**, **Jóvenes** y **Jóvenes claro**, sacados del brief de
+  identidad de Jóvenes Emmanuel (tipografía «Galería» y recurso «campo»):
+  - Fondo **carbón** `#191919` con la retícula al 30 % en hueso (o **hueso** `#F1EBDD` con la retícula al 22 % en
+    carbón). Son dos fondos nuevos en la lista: «Carbón con retícula» y «Hueso con retícula».
+  - Letra nueva **Galería**: versículo en *Instrument Serif* itálica (sin negritas) y la cita al pie en *IBM Plex Mono*,
+    en mayúsculas y con letras separadas (`GÉNESIS 19:16 · RVR1960`). Tinta hueso o negra, a la izquierda y sin sombra.
+  - Colores nuevos en la paleta: hueso y negro.
+- **Biblia en máximo 3 renglones**: los pasajes se reparten en diapositivas de ~3 renglones (≈ 40 letras por renglón en
+  16:9, 30 en 4:3); un versículo largo se parte en un signo de puntuación o entre palabras. La pantalla además mide los
+  renglones reales y achica la letra si se pasaría (también con MAYÚSCULAS). Se cambia en «＋ Biblia» → «Renglones por
+  diapositiva» (2–6) y los pasajes del orden se vuelven a repartir solos (si no se editaron a mano).
+- **Logo propio** (imagen) en «🎨 Tema»: se sube un PNG (se guarda como PNG para no perder lo transparente) y sale grande
+  en «✨ Logo» (con el texto debajo, opcional) y, con «En la esquina de las diapositivas», chiquito abajo a la derecha.
+  **Se guarda solo en ese dispositivo** (`localStorage`, como la imagen de fondo): no va dentro de la app, no se manda en
+  «💾 Guardar orden» ni al control remoto. La pantalla del proyector lo recibe por el canal local.
+
+### Archivos afectados
+- Nuevos: `public/estilos/campo-pantalla-claro.svg` y `campo-pantalla-oscuro.svg` (el «campo» 16:9 del brief, en una
+  tinta con transparencia).
+- `src/projection/model.ts` (`BgPreset` carbon/hueso, `FontDef` con peso/itálica/letra del pie, `STYLES`,
+  `charsPerLine`, `Slide.rows`, `ProjItem.bible`, `bibleSlides` con renglones, `passageSlides`, `estimateFontRatio` con
+  máximo de renglones, `Theme.logoCorner`), `src/projection/store.ts` (`bibleLines`, `setBibleLines`, `logoImage`,
+  `setLogoImage`), `src/projection/SlideView.tsx`, `src/projection/export.ts` (itálica, renglones y pie en mono en el
+  PowerPoint), `src/views/projection/ProjectionPanel.tsx` (estilos, logo, `BibleLines`), `OutputWindow.tsx`,
+  `projection.css`, `src/views/bible/BiblePanel.tsx` («📽 Proyectar» con los mismos renglones), `src/help/guides.ts`.
+- `package.json`: `@fontsource/instrument-serif` y `@fontsource/ibm-plex-mono` (licencia OFL; solo el subconjunto latino).
+  `src/main.tsx` las importa; `vite.config.ts` agrega `.woff2` y `estilos/*.svg` a la caché sin internet.
+
+### Decisiones técnicas
+- Las letras van dentro de la app (no de Google Fonts) para que funcionen sin internet y en la app de escritorio.
+- El PowerPoint usa Georgia itálica y Consolas para el pie (las letras de la identidad pueden no estar en esa compu) y el
+  color de fondo sin la retícula.
+- Los pasajes agregados antes de este cambio no guardaban sus versículos: para repartirlos en 3 renglones hay que volver
+  a agregarlos.
+
+### Verificado (navegador local, RV1909)
+- Estilo Jóvenes aplicado: retícula, versículo en itálica hueso a la izquierda y cita en mono; vista previa de los tres.
+- Logo (`emmanuel_horizontal_blanco.png`, ~30 KB guardado): grande en «Logo» y chiquito en la esquina.
+- Génesis 19:16-18 → 5 diapositivas de 2–3 renglones (letra 8–12 % del alto); con Clásico + MAYÚSCULAS también ≤ 3.
+  Cambiar a 2 renglones → 7 diapositivas de 2. `vite build`: las dos letras y los dos fondos entran a la caché.
+- **No verificado**: la pantalla del proyector real (segunda pantalla) con el logo; el PowerPoint exportado abierto en
+  PowerPoint.
+
+```mermaid
+flowchart LR
+    V[Versículos] --> S[bibleSlides: ≤ 3 × 40 letras, parte los largos]
+    S --> SV[SlideView: mide renglones reales y achica si pasa de 3]
+    T[🎨 Tema → Estilo Jóvenes] --> SV
+    L[Logo PNG · solo este dispositivo] --> SV
+    SV --> P[Proyector / miniaturas / PDF]
+```
+
+## 2026-12-09 — 🎬 Los videos del PowerPoint se reproducen
+
+### Cambio
+- Al importar un PowerPoint (📊 PowerPoint o arrastrándolo), los **videos de las diapositivas** (MP4, WebM, MOV) ahora se
+  traen y **se reproducen** en «En vivo» y en la pantalla del proyector, encima de su portada y debajo del texto.
+  Antes solo quedaba la portada (la imagen fija que PowerPoint guarda del video).
+- Respetan lo que marcó PowerPoint: **repetir sin fin** («Repetir hasta que se detenga») y **sin sonido**. Si el video
+  tiene sonido, suena solo en la pantalla del proyector (no en la vista de «En vivo», para no oírlo doble); si el
+  navegador no deja reproducir con sonido sin un clic, arranca sin sonido.
+- Si el video ocupa solo una parte de la diapositiva, sale en ese lugar y tamaño.
+- Las miniaturas se quedan con la portada (no se reproducen 15 videos a la vez). Negro y Logo lo detienen.
+- Un video que se usa en varias diapositivas se guarda una sola vez. Al quitar el elemento del orden se borran también.
+- Videos WMV/AVI (que el navegador no reproduce) se quedan con la portada y el mensaje avisa que se conviertan a MP4.
+- En la app de escritorio (diapositivas idénticas como imagen) los videos se agregan igual encima de cada imagen.
+
+### Archivos afectados
+- `src/projection/model.ts` (`Slide.video`, `SlideVideo`), `src/projection/pptxImport.ts` (`findVideo`, `saveVideo`,
+  `pptxVideos`; `importPptx` devuelve también los videos no compatibles), `src/projection/SlideView.tsx` (`<video>`
+  con `playVideo` / `videoSound`), `projection.css` (`.slide-video`), `ProjectionPanel.tsx`, `OutputWindow.tsx`,
+  `src/help/guides.ts`.
+
+### Decisiones técnicas
+- PowerPoint guarda el video como una imagen (`p:pic`) con `a:videoFile` / `p14:media`; la repetición y el silencio van
+  en `p:timing` → `p:video` → `p:cMediaNode` (`repeatCount="indefinite"`, `mute="1"` / `vol="0"`), ligados por el id
+  de la forma. Se toma el video más grande de cada diapositiva.
+- Los videos se guardan en IndexedDB como las imágenes (`lsa-proj-media`), solo en ese dispositivo; «💾 Guardar orden»
+  no los incluye (igual que las imágenes del PowerPoint).
+- La vista «En vivo» y el proyector reproducen cada uno su copia (no están sincronizados al cuadro).
+
+### Verificado (navegador local, `Cantos_Viernes.pptx` del usuario: 15 diapositivas, 5 MP4 1920×1080)
+- Import: «15 diapositivas… 5 videos se reproducen solos»; 5 videos guardados para 15 diapositivas, todos en bucle y
+  sin sonido.
+- En vivo y en la pantalla del proyector (`#/salida`): el video avanza (`paused: false`), y con «Siguiente» cambia al
+  video de la diapositiva 2 en las dos. Solo hay un `<video>` en el panel (las miniaturas no reproducen).
+- **No verificado**: la app de escritorio (camino de PowerPoint → imágenes + videos) y un video con sonido.

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { deleteMediaOf } from './media';
-import { DEFAULT_THEME, ProjItem, Slide, Theme } from './model';
+import { charsPerLine, DEFAULT_THEME, passageSlides, ProjItem, Slide, Theme } from './model';
 import { repeatTarget, sectionSpans, spanAt } from './sections';
 
 /**
@@ -17,6 +17,8 @@ interface Persisted {
   items: ProjItem[];
   theme: Theme;
   linesPerSlide: number;
+  /** Renglones por diapositiva en los pasajes de la Biblia. */
+  bibleLines: number;
   logoText: string;
   selected: string | null;
   /** 🕒 Hora en que empieza el culto («10:00»), para la línea del tiempo. */
@@ -45,6 +47,8 @@ interface State extends Persisted {
   live: { itemId: string; idx: number } | null;
   mode: Mode;
   bgImage: string | null;
+  /** Logo propio (imagen): se guarda solo en este dispositivo, no va en «Guardar orden». */
+  logoImage: string | null;
   repeat: RepeatPlan | null;
 }
 
@@ -56,6 +60,7 @@ export interface OutputState {
   mode: Mode;
   logoText: string;
   bgImage: string | null;
+  logoImage: string | null;
 }
 
 export type ChannelMsg =
@@ -66,14 +71,17 @@ export type ChannelMsg =
 
 const KEY = 'lsa.proj';
 const BG_KEY = 'lsa.proj.bg';
+const LOGO_KEY = 'lsa.proj.logo';
 export const CHANNEL = 'lsa-proyeccion';
 
 function load(): State {
   let p: Partial<Persisted> = {};
   let bg: string | null = null;
+  let logo: string | null = null;
   try {
     p = JSON.parse(localStorage.getItem(KEY) || '{}') as Partial<Persisted>;
     bg = localStorage.getItem(BG_KEY);
+    logo = localStorage.getItem(LOGO_KEY);
   } catch {
     /* noop */
   }
@@ -81,6 +89,7 @@ function load(): State {
     items: Array.isArray(p.items) ? p.items : [],
     theme: { ...DEFAULT_THEME, ...(p.theme ?? {}) },
     linesPerSlide: p.linesPerSlide ?? 4,
+    bibleLines: p.bibleLines ?? 3,
     logoText: p.logoText ?? 'Bienvenidos',
     selected: p.selected ?? null,
     startTime: /^\d{1,2}:\d{2}$/.test(p.startTime ?? '') ? p.startTime! : '10:00',
@@ -90,6 +99,7 @@ function load(): State {
     live: null,
     mode: 'normal',
     bgImage: bg,
+    logoImage: logo,
     repeat: null,
   };
 }
@@ -99,8 +109,8 @@ const listeners = new Set<() => void>();
 
 function persist() {
   try {
-    const { items, theme, linesPerSlide, logoText, selected, startTime, run, cursor } = state;
-    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, logoText, selected, startTime, run, cursor }));
+    const { items, theme, linesPerSlide, bibleLines, logoText, selected, startTime, run, cursor } = state;
+    localStorage.setItem(KEY, JSON.stringify({ items, theme, linesPerSlide, bibleLines, logoText, selected, startTime, run, cursor }));
   } catch {
     /* sin espacio: se queda en memoria */
   }
@@ -118,7 +128,7 @@ export function footerFor(item: ProjItem | undefined, slide: Slide | null): stri
 export function outputState(s: State = state): OutputState {
   const item = s.live ? s.items.find((i) => i.id === s.live!.itemId) : undefined;
   const slide = item && s.live ? item.slides[s.live.idx] ?? null : null;
-  return { slide, footer: footerFor(item, slide), theme: s.theme, mode: s.mode, logoText: s.logoText, bgImage: s.bgImage };
+  return { slide, footer: footerFor(item, slide), theme: s.theme, mode: s.mode, logoText: s.logoText, bgImage: s.bgImage, logoImage: s.logoImage };
 }
 
 /**
@@ -353,6 +363,28 @@ export const proj = {
   },
   setLinesPerSlide(n: number) {
     set({ linesPerSlide: n });
+  },
+  /** Cambia los renglones de la Biblia y vuelve a repartir los pasajes del orden (los no editados a mano). */
+  setBibleLines(n: number) {
+    const per = charsPerLine(state.theme.aspect);
+    const items = state.items.map((i) => (i.type === 'bible' && i.bible ? { ...i, slides: passageSlides(i.bible, n, per), timing: undefined } : i));
+    let live = state.live;
+    if (live) {
+      const it = items.find((i) => i.id === live!.itemId);
+      live = it && it.slides.length ? { itemId: it.id, idx: Math.min(live.idx, it.slides.length - 1) } : null;
+    }
+    set({ bibleLines: n, items, live });
+  },
+  /** Logo propio (PNG con fondo transparente de preferencia). Solo en este dispositivo. */
+  setLogoImage(dataUrl: string | null): boolean {
+    try {
+      if (dataUrl) localStorage.setItem(LOGO_KEY, dataUrl);
+      else localStorage.removeItem(LOGO_KEY);
+    } catch {
+      return false;
+    }
+    set({ logoImage: dataUrl, theme: dataUrl ? state.theme : { ...state.theme, logoCorner: false } });
+    return true;
   },
   setLogoText(t: string) {
     set({ logoText: t });
