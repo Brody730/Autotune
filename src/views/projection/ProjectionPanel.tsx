@@ -30,6 +30,7 @@ import { playOrLoad } from '../../projection/trackPlayer';
 import { nextPart } from '../../projection/service';
 import { IS_DESKTOP, pptxToImages } from '../../platform/desktop';
 import { AutoLyricsButton, AutoLyricsEmpty, AutoLyricsStatus } from './AutoLyrics';
+import { BibleRefInput } from '../bible/BibleRefInput';
 import { Dialog } from './Dialog';
 import { TimelineBar, TimelineEditor } from './Timeline';
 import { clockAt, layout, momentIcon } from '../../projection/timeline';
@@ -515,10 +516,10 @@ function AddBible({ onClose }: { onClose(): void }) {
   if (bibles === null) return null;
   const bible = bibles.find((b) => b.id === vid) ?? bibles[0];
 
-  const add = async () => {
+  const add = async (text = q) => {
     setErr('');
     if (!bible) return;
-    const ref = parseReference(q, bible.books.map((b) => ({ n: b.n, name: b.name })));
+    const ref = parseReference(text, bible.books.map((b) => ({ n: b.n, name: b.name })));
     if (!ref || !ref.ranges.length) return setErr('Escribe una cita con capítulo, por ejemplo «Juan 3:16-18» o «Salmo 23».');
     const bm = bible.books.find((b) => b.n === ref.book);
     if (!bm) return setErr(`La ${bible.abbr || bible.name} no trae ${BOOKS[ref.book - 1]?.es ?? 'ese libro'}.`);
@@ -547,7 +548,7 @@ function AddBible({ onClose }: { onClose(): void }) {
     <Dialog title="Agregar pasaje de la Biblia" onClose={onClose}>
       {bibles.length ? (
         <>
-          <div className="proj-row">
+          <div className="proj-row top">
             <select value={bible?.id} onChange={(e) => setVid(e.target.value)} aria-label="Versión">
               {bibles.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -555,17 +556,23 @@ function AddBible({ onClose }: { onClose(): void }) {
                 </option>
               ))}
             </select>
-            <input
-              className="proj-input"
+            <BibleRefInput
+              bible={bible}
               autoFocus
               value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && void add()}
-              placeholder="Juan 3:16-18 · Salmo 23 · Ro 8:28, 31"
+              onChange={(v) => {
+                setQ(v);
+                setErr('');
+              }}
+              onSubmit={(v) => void add(v)}
+              placeholder="Cita, libro o palabras: Juan 3:16 · Salmo 23 · no temas"
             />
           </div>
           {err ? <p className="err-text">{err}</p> : null}
-          <p className="muted-text">Los versículos se reparten en diapositivas de unas 4 líneas, con la cita y la versión al pie.</p>
+          <p className="muted-text">
+            Escribe un libro, una cita o unas palabras y elige de la lista (↑ ↓ y Enter, o Tab para completar). Los versículos se
+            reparten en diapositivas de unas 4 líneas, con la cita y la versión al pie.
+          </p>
           <div className="proj-dialog-foot">
             <button className="cta" onClick={() => void add()}>
               Agregar al orden

@@ -1380,3 +1380,44 @@ flowchart LR
     D -- "&lt;book number&gt;" --> BE[parseBeblia]
     BE --> P[BiblePack] --> DB[(IndexedDB)]
 ```
+
+## 2026-12-08 — 🔎 Autocompletar al agregar un pasaje de la Biblia en Proyección
+
+### Cambio
+- En **Proyección → ＋ Biblia** el campo ahora sugiere mientras escribes, con la versión elegida:
+  - **Libro**: «jua» → Juan, 1 Juan, 2 Juan, 3 Juan (con cuántos capítulos tiene). «corintios» también da 1 y 2 Corintios.
+  - **Capítulo**: «Juan 3» → el capítulo con cuántos versículos tiene y cómo empieza.
+  - **Versículo**: «Juan 3:1» → 3:1, 3:10…3:19 con su texto; «Juan 3:16-1» → 16-17, 16-18, 16-19 (rango).
+  - **Frase o palabras**: «no temas», «jehová es mi pastor» → primero los versículos con la frase exacta y luego los que
+    tienen todas las palabras, resaltadas.
+- Teclado: ↑/↓ para moverse, **Enter** elige (un versículo o rango se agrega directo al orden), **Tab** solo completa el
+  texto y **Esc** cierra la lista sin cerrar el cuadro. Si lo escrito ya es una cita completa, Enter la agrega tal cual.
+  Con el mouse, clic en la sugerencia.
+- Libros de un capítulo («Judas 3»): el número se toma como versículo.
+
+### Archivos afectados
+- Nuevos: `src/bible/suggest.ts` (`suggestBible`), `src/views/bible/BibleRefInput.tsx` (campo con lista, reutilizable).
+- `src/views/projection/ProjectionPanel.tsx` (`AddBible` usa el campo nuevo; `add` recibe el texto elegido),
+  `src/views/projection/projection.css` (`.bible-ac…`).
+
+### Decisiones técnicas
+- La lista va dentro del cuadro (no flotante) para que no la corte el scroll del diálogo.
+- La búsqueda por palabras reutiliza `searchWords` (carga la versión completa en memoria la primera vez). No se busca
+  texto con abreviaturas cortas («sal», «jn») ni cuando ya hay números escritos.
+
+### Verificado (navegador, RV1909)
+- «jua» → 4 libros; Enter → «Juan »; «3» → Juan 3 (36 versículos); «:1» → 3:1, 3:10…; «6-1» → rangos; ↓ + Enter →
+  «Juan 3:16-18» quedó en el orden con sus diapositivas.
+- «no temas» → Génesis 15:1 primero; Enter lo agregó. «jehova es mi pastor» → Salmos 23:1 primero. «1 co 13:» →
+  versículos de 1 Corintios 13. Esc cerró la lista y el cuadro siguió abierto. Sin errores en la consola.
+
+```mermaid
+flowchart LR
+    T[Lo que escribes] --> S{suggestBible}
+    S -- "letras" --> L[Libros]
+    S -- "libro + número" --> C[Capítulos]
+    S -- "libro + cap:vers" --> V[Versículos / rangos]
+    S -- "frase" --> F[searchWords: frase exacta → palabras]
+    L & C --> I[Completa el campo]
+    V & F --> A[Agrega al orden]
+```
