@@ -206,6 +206,14 @@ export const proj = {
   addItem(item: ProjItem, select = true) {
     set({ items: [...state.items, item], selected: select ? item.id : state.selected });
   },
+  /** Agregar justo después de lo que está en vivo (o de la parte en curso); si no hay nada, al final. */
+  addNext(item: ProjItem) {
+    const at = findIdx(state.live?.itemId ?? state.cursor ?? '');
+    if (at < 0) return proj.addItem(item, false);
+    const items = [...state.items];
+    items.splice(at + 1, 0, item);
+    set({ items });
+  },
   /** Agrega o actualiza el elemento que viene de una pista de 🎚 Pistas (sin duplicarlo). Devuelve su id. */
   upsertTrackItem(item: ProjItem): string {
     const ex = item.trackId ? state.items.find((i) => i.trackId === item.trackId) : undefined;

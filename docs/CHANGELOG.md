@@ -1563,3 +1563,67 @@ flowchart LR
   `v0.1.3`. El .exe trae lo que solo estaba en la web desde la 0.1.2: Biblias Holy-Bible-XML (Beblia), autocompletar
   en «＋ Biblia», estilo Jóvenes + Biblia en 3 renglones + logo propio + videos del PowerPoint, «Seguir leyendo» y la
   vista «En vivo» más grande.
+
+## 2026-12-11 — 📱 Control remoto: diapositivas en miniatura y ＋ Agregar desde el celular
+
+### Cambio
+- **Vista previa**: el celular ya no ve solo «1. Diapositiva» (las del PowerPoint no tienen texto). Ahora ve la
+  **pantalla en vivo** como en el proyector (tema, fondo, logo, Negro/Fondo/Logo), la **siguiente** en chiquito y
+  **todas las diapositivas en miniatura** (2 columnas). Las imágenes del PowerPoint, el fondo y el logo los manda la
+  compu achicados (~480 px).
+- **Ver sin proyectar**: en «Orden», tocar un elemento muestra sus diapositivas («👁 Viendo…»); tocar una la pone en
+  vivo. El botón ▶ de cada renglón lo pone en vivo directo (como antes).
+- **＋ Agregar** (pestaña nueva): 📜 **Biblia** (cita con el mismo autocompletar de la compu, en la versión que se usó
+  la última vez), 🎵 **Canción** (Repertorio, Himnario y bóveda; busca por título, artista o número de himno) y 📢
+  **Aviso**. «＋ Agregar al orden» lo pone **después de lo que está en vivo**; «▶ Proyectar ya» además lo pone en vivo.
+
+### Archivos afectados
+- Nuevo `src/projection/adders.ts`: arma pasajes (`bibleItem`), canciones (`songSources`, `searchSongs`, `songItem`) y
+  avisos (`textItem`); antes vivía dentro de los diálogos de `ProjectionPanel.tsx`, que ahora lo usan.
+- `src/remote/remote.ts`: protocolo 2 (`PROTOCOL`, `RemoteSlide`, `theme`/`bg`/`logo` en el estado, `rev` por
+  elemento), preguntas `ask`/`answer` (`slides`, `bibles`, `suggest`, `addBible`, `songs`, `addSong`, `addText`,
+  `media`) y miniaturas (`thumb`).
+- `src/views/remote/RemoteControl.tsx` y `remote.css`: pantalla en vivo, cuadrícula, «Viendo», pestaña ＋ Agregar.
+- `src/projection/store.ts`: `proj.addNext` (después de lo en vivo). `src/projection/SlideView.tsx`: `imageUrl`
+  (imagen ya resuelta). `src/views/bible/BibleRefInput.tsx`: `suggest` (de dónde salen las sugerencias).
+- Estilos movidos sin cambios: `.slide*` → `src/projection/slide.css` (lo importa `SlideView`) y `.bible-ac*` →
+  `src/views/bible/bibleRef.css` (lo importa `BibleRefInput`), para usarlos en el celular sin cargar `projection.css`.
+- `src/projection/sections.ts`: `sectionNames` acepta cualquier lista con `section`. `src/help/guides.ts`: ayuda del control remoto.
+- «＋ Biblia» en la compu ahora recuerda la versión elegida (`lsa.bible.v`), la misma que usa el celular.
+
+### Decisiones técnicas
+- El celular no tiene las Biblias, canciones ni imágenes: **todo lo arma la compu** y el celular solo pregunta. Así se
+  usa la Biblia instalada en la compu (p. ej. RVR1960) y las imágenes nunca salen completas.
+- Supabase Realtime limita el tamaño de cada mensaje: una imagen por mensaje (`media`), JPEG ≤ 150 KB (el logo en PNG
+  para no perder lo transparente). El estado solo lleva una huella del fondo y del logo (`@bg:…`, `@logo:…`).
+- Las diapositivas de otro elemento se piden aparte (`slides`) y se vuelven a pedir solo si cambia su `rev`.
+- **Compatibilidad**: si la compu tiene la versión anterior (sin `v: 2`, p. ej. la app de escritorio 0.1.3), el
+  celular sigue funcionando como antes (texto) y la pestaña ＋ Agregar pide actualizar la app de la compu.
+
+### Diagrama Mermaid — Agregar un pasaje desde el celular
+
+```mermaid
+sequenceDiagram
+    participant Cel as 📱 Celular
+    participant RT as Supabase Realtime
+    participant PC as 💻 Compu (Proyección)
+    Cel->>RT: ask {suggest, «juan 3:1»}
+    RT->>PC: ask
+    PC->>PC: suggestBible (Biblia de la compu)
+    PC-->>Cel: answer [Juan 3:1, 3:10…]
+    Cel->>RT: ask {addBible, «Juan 3:16-18», live}
+    PC->>PC: bibleItem → proj.addNext → goLive
+    PC-->>Cel: answer ✓ (5 diapositivas)
+    PC-->>Cel: state (en vivo, tema, diapositivas)
+    Cel->>RT: ask {media, [ids]}
+    PC-->>Cel: media {id, miniatura} × n
+```
+
+### Verificado (navegador local: una pestaña como compu y otra como celular de 375 px)
+- 4 diapositivas «de PowerPoint» (solo imagen): en el celular se ven la en vivo, la siguiente y las 4 miniaturas.
+- Orden → «Cuán grande es Él»: se ven sus 2 diapositivas sin ponerla en vivo.
+- «juan 3:1» sugiere 3:1, 3:10…; «Juan 3:16-18» + ▶ Proyectar ya → 5 diapositivas en vivo, después de «Cantos
+  Viernes». Aviso → quedó después del pasaje. Canción: aparece el himno 1 del Himnario.
+- La Proyección de la compu se ve igual y marca «1 celular». `npm run build` sin errores.
+- **Falta**: probar con un celular real y la compu en otra red; la app de escritorio necesita una versión nueva
+  (0.1.4) para tener esto.

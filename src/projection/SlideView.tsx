@@ -2,6 +2,7 @@ import { CSSProperties, useEffect, useLayoutEffect, useRef } from 'react';
 import { useMediaUrl } from './media';
 import { BACKGROUNDS, estimateFontRatio, FONTS, SlideVideo, Theme } from './model';
 import { Mode } from './store';
+import './slide.css';
 
 /**
  * Pinta una diapositiva con el tema. Es la misma para las miniaturas, la
@@ -24,6 +25,7 @@ export function SlideView({
   video,
   playVideo = false,
   videoSound = false,
+  imageUrl,
 }: {
   text: string | null;
   footer?: string;
@@ -48,8 +50,11 @@ export function SlideView({
   playVideo?: boolean;
   /** Con sonido (solo la pantalla del proyector, y si PowerPoint no lo silenció). */
   videoSound?: boolean;
+  /** Dirección de la imagen ya resuelta (el 📱 control remoto recibe miniaturas de la compu). */
+  imageUrl?: string | null;
 }) {
-  const imgUrl = useMediaUrl(image);
+  const stored = useMediaUrl(imageUrl === undefined ? image : null);
+  const imgUrl = imageUrl === undefined ? stored : imageUrl;
   const vidUrl = useMediaUrl(playVideo ? video?.id : null);
   const vid = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLDivElement>(null);

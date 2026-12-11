@@ -3,7 +3,7 @@
 > **Léelo primero** si se retoma el proyecto en otra sesión (o si se acabó la conversación).
 > Resume qué se pidió, qué ya está hecho, cómo está armado el código y qué sigue.
 > El detalle de cada cambio está en [`CHANGELOG.md`](CHANGELOG.md).
-> Última actualización: **2026-12-10**.
+> Última actualización: **2026-12-11**.
 
 ## Qué se quiere construir
 
@@ -162,6 +162,16 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 ### Extra (2026-12-10) — App de escritorio v0.1.3 ✅
 - Versión 0.1.3 con todo lo de Proyección y Biblia del 8 al 9 de diciembre. Recordatorio: el .exe **no** se actualiza
   con cada merge (la web sí); hay que subir la versión en los 5 archivos y crear la etiqueta `vX.Y.Z`.
+
+### Extra (2026-12-11) — 📱 Control remoto con miniaturas y ＋ Agregar ✅
+- El celular ve la pantalla en vivo, la siguiente y todas las diapositivas en miniatura (también las de PowerPoint:
+  la compu manda las imágenes achicadas). En «Orden», tocar un elemento muestra sus diapositivas sin proyectarlas.
+- Pestaña **＋ Agregar**: 📜 Biblia (autocompletar con la Biblia de la compu), 🎵 Canción (Repertorio, Himnario,
+  bóveda) y 📢 Aviso; queda después de lo que está en vivo, o «▶ Proyectar ya».
+- Código: protocolo 2 en `src/remote/remote.ts` (`ask`/`answer`, `media`), `src/projection/adders.ts` (compartido con
+  los diálogos de Proyección), `src/views/remote/RemoteControl.tsx`. Estilos de diapositiva en `src/projection/slide.css`.
+- **La app de escritorio 0.1.3 no lo tiene**: el celular sigue funcionando con ella (sin miniaturas ni ＋ Agregar)
+  hasta sacar la 0.1.4. Falta probar con un celular real.
 
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
