@@ -1556,3 +1556,10 @@ flowchart LR
 - 1900 × 950: Orden 329 · Diapositivas 614 · En vivo 614 px; sin barra horizontal.
 - 1366 × 768: Orden 255 · Diapositivas 388 · En vivo 388 px; títulos del orden sin partirse. Debajo de 1100 px se
   sigue usando el acomodo de antes (en vivo arriba).
+
+## 2026-12-10 — Versión 0.1.3 de la app de escritorio
+
+- Versión **0.1.3** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
+  `v0.1.3`. El .exe trae lo que solo estaba en la web desde la 0.1.2: Biblias Holy-Bible-XML (Beblia), autocompletar
+  en «＋ Biblia», estilo Jóvenes + Biblia en 3 renglones + logo propio + videos del PowerPoint, «Seguir leyendo» y la
+  vista «En vivo» más grande.

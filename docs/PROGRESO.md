@@ -3,7 +3,7 @@
 > **Léelo primero** si se retoma el proyecto en otra sesión (o si se acabó la conversación).
 > Resume qué se pidió, qué ya está hecho, cómo está armado el código y qué sigue.
 > El detalle de cada cambio está en [`CHANGELOG.md`](CHANGELOG.md).
-> Última actualización: **2026-12-09**.
+> Última actualización: **2026-12-10**.
 
 ## Qué se quiere construir
 
@@ -158,6 +158,10 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 
 ### Extra (2026-12-09) — 🖥 En vivo más grande ✅
 - Proyección usa hasta 1640 px (`.section.sec-proyeccion`) y la columna «En vivo» es tan ancha como la de diapositivas.
+
+### Extra (2026-12-10) — App de escritorio v0.1.3 ✅
+- Versión 0.1.3 con todo lo de Proyección y Biblia del 8 al 9 de diciembre. Recordatorio: el .exe **no** se actualiza
+  con cada merge (la web sí); hay que subir la versión en los 5 archivos y crear la etiqueta `vX.Y.Z`.
 
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
