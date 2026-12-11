@@ -5,6 +5,7 @@ import { IS_DESKTOP } from '../platform/desktop';
 import { BibleMeta, listBibles } from '../bible/store';
 import { Suggestion, suggestBible } from '../bible/suggest';
 import { bibleItem, preferredBible, searchSongs, songItem, songSources, textItem } from '../projection/adders';
+import { Dir, neighbor, Neighbor, withVerse } from '../projection/bibleMore';
 import { mediaUrl } from '../projection/media';
 import { ItemType, ProjItem, Slide, Theme } from '../projection/model';
 import { footerFor, Mode, outputConnected, proj } from '../projection/store';
@@ -95,7 +96,17 @@ export type RemoteAsk =
   | { a: 'songs'; q: string }
   | { a: 'addSong'; key: string; live: boolean }
   | { a: 'addText'; title: string; text: string; live: boolean }
-  | { a: 'media'; ids: string[] };
+  | { a: 'media'; ids: string[] }
+  /** 📖 Versículos de antes y de después de un pasaje (para «Leer anterior» / «Seguir leyendo»). */
+  | { a: 'more'; itemId: string }
+  /** Agregar al pasaje el versículo de antes o de después. */
+  | { a: 'keepReading'; itemId: string; dir: Dir };
+
+/** Respuesta de «more» y «keepReading»: null = no hay (principio o fin del libro, o pasaje editado a mano). */
+export interface RemoteMore {
+  prev: Neighbor | null;
+  next: Neighbor | null;
+}
 
 export type RemoteAnswer = { rid: string; ok: true; data: unknown } | { rid: string; ok: false; error: string };
 
@@ -291,6 +302,14 @@ async function findBible(id: string): Promise<BibleMeta> {
   return b;
 }
 
+async function moreOf(itemId: string): Promise<RemoteMore> {
+  const it = proj.get().items.find((i) => i.id === itemId);
+  if (!it?.bible) return { prev: null, next: null };
+  const list = await bibles();
+  const [prev, next] = await Promise.all([neighbor(it, 'prev', list), neighbor(it, 'next', list)]);
+  return { prev, next };
+}
+
 /** Agrega al orden (después de lo que está en vivo) y, si se pide, lo proyecta ya. */
 function place(item: ProjItem, live: boolean): RemoteAdded {
   proj.addNext(item);
@@ -332,6 +351,19 @@ async function answer(q: RemoteAsk): Promise<unknown> {
       const it = textItem(q.title, q.text);
       if (!it) throw new Error('Escribe el texto del aviso.');
       return place(it, q.live);
+    }
+    case 'more':
+      return moreOf(q.itemId);
+    case 'keepReading': {
+      const it = s.items.find((i) => i.id === q.itemId);
+      if (!it?.bible) throw new Error('Este pasaje ya no se puede alargar (se editó a mano).');
+      const list = await bibles();
+      const nb = await neighbor(it, q.dir, list);
+      if (!nb) throw new Error(q.dir === 'next' ? 'Ya es el final del libro.' : 'Ya es el principio del libro.');
+      const { bible, title } = withVerse(it, q.dir, nb, list);
+      // Igual que en la compu: si la última diapositiva está en vivo, se queda ahí y con «Siguiente» entra el versículo nuevo
+      proj.setPassage(it.id, bible, title, q.dir === 'prev');
+      return moreOf(it.id);
     }
     case 'media': {
       // Una imagen por mensaje (cada mensaje tiene un límite de tamaño)

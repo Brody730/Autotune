@@ -404,3 +404,50 @@
   min-width: 44px;
   min-height: 40px;
 }
+
+/* 📖 Leer anterior / Seguir leyendo (pasaje en vivo) */
+.remote-more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.remote-more-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+.remote-more-btn b {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.remote-more-btn span {
+  font-size: 0.78rem;
+  color: var(--muted);
+  line-height: 1.3;
+}
+/* Ya va en la última diapositiva: lo más probable es seguir leyendo */
+.remote-more-btn.hot {
+  border-color: var(--amber);
+  background: var(--amber-soft);
+}
+.remote-more-btn:disabled {
+  opacity: 0.6;
+}
+.remote-more-end {
+  align-self: center;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.remote-more .err-text {
+  grid-column: 1 / -1;
+  margin: 0;
+}

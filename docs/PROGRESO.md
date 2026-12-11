@@ -168,6 +168,8 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
   la compu manda las imágenes achicadas). En «Orden», tocar un elemento muestra sus diapositivas sin proyectarlas.
 - Pestaña **＋ Agregar**: 📜 Biblia (autocompletar con la Biblia de la compu), 🎵 Canción (Repertorio, Himnario,
   bóveda) y 📢 Aviso; queda después de lo que está en vivo, o «▶ Proyectar ya».
+- Con un pasaje en vivo: «◀ Leer anterior» y «Seguir leyendo ▶» también en el celular (preguntas `more` y
+  `keepReading`, la compu los busca en su Biblia).
 - Código: protocolo 2 en `src/remote/remote.ts` (`ask`/`answer`, `media`), `src/projection/adders.ts` (compartido con
   los diálogos de Proyección), `src/views/remote/RemoteControl.tsx`. Estilos de diapositiva en `src/projection/slide.css`.
 - **La app de escritorio 0.1.3 no lo tiene**: el celular sigue funcionando con ella (sin miniaturas ni ＋ Agregar)

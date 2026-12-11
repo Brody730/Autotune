@@ -3,7 +3,8 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import type { BibleMeta } from '../../bible/store';
 import type { Suggestion } from '../../bible/suggest';
-import { channelName, normalizeCode, RemoteAdded, RemoteAnswer, RemoteAsk, RemoteCmd, RemoteSlide, RemoteSong, RemoteState } from '../../remote/remote';
+import { channelName, normalizeCode, RemoteAdded, RemoteAnswer, RemoteAsk, RemoteCmd, RemoteMore, RemoteSlide, RemoteSong, RemoteState } from '../../remote/remote';
+import type { Dir } from '../../projection/bibleMore';
 import { sectionNames } from '../../projection/sections';
 import { DEFAULT_THEME, ItemType } from '../../projection/model';
 import { SlideView } from '../../projection/SlideView';
@@ -300,6 +301,10 @@ function Controller({ code }: { code: string }) {
         </button>
       </div>
 
+      {v2 && liveItem?.type === 'bible' ? (
+        <KeepReading key={liveItem.id} ask={ask} itemId={liveItem.id} rev={liveItem.rev ?? ''} onLast={showingLive && st.live!.idx === st.slides.length - 1} />
+      ) : null}
+
       <div className="remote-modes">
         {(['black', 'clear', 'logo'] as const).map((m) => (
           <button key={m} className={`ctl small ${st.mode === m ? 'active' : ''}`} onClick={() => send({ c: 'mode', m })}>
@@ -435,6 +440,64 @@ function Controller({ code }: { code: string }) {
         <p className="remote-warn">Para agregar desde el celular, la compu necesita la versión más nueva de la app (actualízala o abre la página web).</p>
       )}
     </>
+  );
+}
+
+// ── 📖 Leer anterior / Seguir leyendo ────────────────────────────────────────
+
+/** Con un pasaje en vivo: agregarle el versículo de antes o el de después (los busca la compu en su Biblia). */
+function KeepReading({ ask, itemId, rev, onLast }: { ask: Ask; itemId: string; rev: string; onLast: boolean }) {
+  const [more, setMore] = useState<RemoteMore | null>(null);
+  const [busy, setBusy] = useState<Dir | null>(null);
+  const [err, setErr] = useState('');
+
+  // Se vuelve a preguntar cuando cambia el pasaje (también si lo alargaron desde la compu)
+  useEffect(() => {
+    let alive = true;
+    ask<RemoteMore>({ a: 'more', itemId })
+      .then((r) => alive && setMore(r))
+      .catch(() => alive && setMore(null));
+    return () => {
+      alive = false;
+    };
+  }, [ask, itemId, rev]);
+
+  if (!more || (!more.prev && !more.next)) return null;
+
+  const add = async (dir: Dir) => {
+    setBusy(dir);
+    setErr('');
+    try {
+      setMore(await ask<RemoteMore>({ a: 'keepReading', itemId, dir }));
+      navigator.vibrate?.(20);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const short = (t: string) => (t.length > 60 ? `${t.slice(0, 58).trimEnd()}…` : t);
+
+  return (
+    <section className="remote-more">
+      {more.prev ? (
+        <button className="remote-more-btn" onClick={() => void add('prev')} disabled={!!busy}>
+          <b>◀ Leer anterior · {more.prev.ref}</b>
+          <span>{busy === 'prev' ? 'Agregando…' : short(more.prev.t)}</span>
+        </button>
+      ) : (
+        <span className="remote-more-end">Principio del libro</span>
+      )}
+      {more.next ? (
+        <button className={`remote-more-btn ${onLast ? 'hot' : ''}`} onClick={() => void add('next')} disabled={!!busy}>
+          <b>Seguir leyendo · {more.next.ref} ▶</b>
+          <span>{busy === 'next' ? 'Agregando…' : short(more.next.t)}</span>
+        </button>
+      ) : (
+        <span className="remote-more-end">Fin del libro</span>
+      )}
+      {err ? <p className="err-text">{err}</p> : null}
+    </section>
   );
 }
 

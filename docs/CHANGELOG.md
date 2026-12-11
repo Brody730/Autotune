@@ -1627,3 +1627,14 @@ sequenceDiagram
 - La Proyección de la compu se ve igual y marca «1 celular». `npm run build` sin errores.
 - **Falta**: probar con un celular real y la compu en otra red; la app de escritorio necesita una versión nueva
   (0.1.4) para tener esto.
+
+### Agregado el mismo día — 📖 Leer anterior / Seguir leyendo en el celular
+- Con un **pasaje de la Biblia en vivo**, debajo de Anterior/Siguiente salen «◀ Leer anterior · Juan 3:15» y
+  «Seguir leyendo · Juan 3:19 ▶» con el principio del versículo; hacen lo mismo que en la compu (cruzan de capítulo;
+  si la última diapositiva está en vivo se queda ahí y con «Siguiente» entra el versículo nuevo; «Seguir leyendo» se
+  resalta). Si es el principio o el fin del libro lo dice; si el pasaje se editó a mano no salen.
+- Código: preguntas `more` y `keepReading` en `src/remote/remote.ts` (usan `neighbor`/`withVerse` de
+  `src/projection/bibleMore.ts` con la Biblia de la compu y `proj.setPassage`); `KeepReading` en
+  `RemoteControl.tsx`; `.remote-more*` en `remote.css`.
+- Verificado: Juan 3:16-18 con la última diapositiva en vivo → Seguir leyendo → 3:16-19, la pantalla no cambió y
+  «Sigue» mostró el 3:19; Leer anterior → 3:15-19 y la pantalla siguió en el mismo texto. Sin errores en la consola.
