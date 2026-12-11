@@ -7,8 +7,9 @@
 //! - abrir la pantalla del proyector directo en la segunda pantalla, completa;
 //! - importar un PowerPoint idéntico, exportado por el propio PowerPoint (`pptx.rs`);
 //! - abrir los enlaces externos en el navegador de la compu (`open_url`);
-//! - el 📱 control remoto sin internet, por el Wi-Fi de la compu (`lan.rs`).
+//! - el 📱 control remoto sin internet, por el Wi-Fi de la compu (`lan.rs`; permiso del Firewall: `firewall.rs`).
 
+mod firewall;
 mod lan;
 mod motor;
 mod pptx;
@@ -116,7 +117,9 @@ pub fn run() {
             pptx::pptx_to_images,
             lan::lan_start,
             lan::lan_stop,
-            lan::lan_ips
+            lan::lan_ips,
+            firewall::firewall_status,
+            firewall::firewall_allow
         ])
         .on_window_event(|window, event| {
             // Al cerrar la ventana principal se cierra todo (también el proyector)

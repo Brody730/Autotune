@@ -1707,3 +1707,44 @@ flowchart LR
 - Versión **0.1.4** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
   `v0.1.4`. El .exe trae el control remoto nuevo: diapositivas en miniatura, ＋ Agregar (Biblia, cantos, avisos),
   Leer anterior / Seguir leyendo y el **modo sin internet** (📶 Mismo Wi-Fi).
+
+## 2026-12-11 — 🛡 «Permitir en el Firewall» en el control remoto
+
+### Problema
+- En la compu del dueño el celular no abría la página del control por Wi-Fi. La red Wi-Fi estaba como **pública** y,
+  cuando Windows preguntó por la app, quedó guardado **Bloquear** (reglas `live-stage-assistant.exe`, entrada,
+  Bloquear, perfil Público). El aviso de «tu organización» de Windows es el texto genérico cuando hace falta ser
+  administrador.
+
+### Cambio
+- La pestaña «📶 Mismo Wi-Fi» revisa el Firewall. Si la app está bloqueada (o no tiene permiso), sale un aviso con el
+  botón **«🛡 Permitir en el Firewall»**: pide el «Sí» de administrador de Windows una vez, quita los bloqueos de esta
+  app y agrega la regla «Live Stage Assistant - control remoto (Wi-Fi)». Si ya está, dice «🛡 Firewall: ● permitido».
+- La regla deja entrar solo a esta app (su .exe), solo TCP 47800–47809 y solo desde la red local (`LocalSubnet`).
+- En Mac/Linux y en la web no aparece.
+
+### Archivos afectados
+- Nuevo `src-tauri/src/firewall.rs` (`firewall_status`, `firewall_allow`); `src-tauri/src/lib.rs`; `Cargo.toml`
+  (`base64`, que ya venía con Tauri).
+- `src/platform/desktop.ts` (`FirewallStatus`, `firewallStatus`, `firewallAllow`).
+- `src/views/projection/RemoteHost.tsx` (`FirewallCheck`), `projection.css` (`.remote-fw`).
+
+### Decisiones técnicas
+- PowerShell con `-EncodedCommand` (sin ventana) para no romper rutas con espacios. Revisar es por nombre de regla
+  (rápido); se compara la ruta del .exe sin importar mayúsculas (Windows la guarda en minúsculas).
+- Permitir: `Start-Process -Verb RunAs` (la ventana UAC de Windows) y se espera a que termine; si no se acepta, avisa.
+- El instalador no pone la regla porque se instala sin permisos de administrador.
+
+### Verificado
+- En la compu del dueño (con su permiso) se quitaron 4 reglas de bloqueo y se agregó la regla para la app instalada.
+- App de prueba: el aviso salió («tiene bloqueada la app»); con el botón y el «Sí» de Windows se quitó el bloqueo,
+  se creó la regla y la ventana pasó a «🛡 Firewall de Windows: ● permitido». `cargo test firewall::` pasa.
+- Corregido antes de unir: al permitir la versión de prueba se borraba la regla de la app instalada (se llaman
+  igual); ahora solo se reemplaza la regla del mismo .exe. Se restauró la regla de la app instalada.
+- La ventana propia de Windows («¿Quieres permitir que las redes públicas…?») puede salir con «Permitir» gris y «Tu
+  organización administra esta configuración»: por eso el botón usa la ventana de administrador (UAC) en su lugar.
+
+## 2026-12-11 — Versión 0.1.5 de la app de escritorio
+
+- Versión **0.1.5** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
+  `v0.1.5`. Trae el botón «🛡 Permitir en el Firewall» del control remoto por Wi-Fi.

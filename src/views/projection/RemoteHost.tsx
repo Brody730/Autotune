@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { lanUrl, refreshLanIps, remoteAvailable, remoteUrl, startRemote, stopRemote, useRemoteHost } from '../../remote/remote';
+import { firewallAllow, firewallStatus, type FirewallStatus } from '../../platform/desktop';
 import { Dialog } from './Dialog';
 
 /**
@@ -40,6 +41,59 @@ function useQr(url: string | null) {
     };
   }, [url]);
   return qr;
+}
+
+/**
+ * 🛡 En Windows, la primera vez que la app abre el puerto suele quedar bloqueada
+ * (sobre todo en redes «públicas», como las de muchas iglesias). Si es así, un
+ * botón lo arregla con el «Sí» de administrador.
+ */
+function FirewallCheck() {
+  const [st, setSt] = useState<FirewallStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    firewallStatus()
+      .then((s) => alive && setSt(s))
+      .catch(() => alive && setSt(null));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  if (!st || !st.supported) return null;
+  if (st.allowed && !st.blocked) {
+    return (
+      <p className="remote-status">
+        <span>
+          🛡 Firewall de Windows: <b>● permitido</b>
+        </span>
+      </p>
+    );
+  }
+  const allow = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      setSt(await firewallAllow());
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="remote-fw">
+      <p>
+        <b>🛡 {st.blocked ? 'El Firewall de Windows tiene bloqueada la app' : 'Puede que el Firewall de Windows no deje entrar al celular'}.</b> Toca el botón y acepta la ventana de Windows
+        («¿Quieres permitir…?» → <b>Sí</b>). Solo deja entrar a esta app, por sus puertos y desde la misma red.
+      </p>
+      <button className="ctl small amber" disabled={busy} onClick={() => void allow()}>
+        {busy ? 'Esperando el «Sí» de Windows…' : '🛡 Permitir en el Firewall'}
+      </button>
+      {err ? <p className="err-text">{err}</p> : null}
+    </div>
+  );
 }
 
 function RemoteDialog({ onClose }: { onClose(): void }) {
@@ -147,10 +201,11 @@ function RemoteDialog({ onClose }: { onClose(): void }) {
               </div>
             </div>
           )}
+          {showLan ? <FirewallCheck /> : null}
           {showLan ? (
             <p className="muted-text">
               Por el Wi-Fi funciona <b>aunque se caiga el internet</b>: la página del control la da la propia compu. Si el celular no la abre: revisa que estén en la misma red (las redes de
-              «invitados» a veces no dejan que los aparatos se vean entre sí) y que Windows haya permitido la app en el Firewall para <b>redes privadas</b> (lo pregunta la primera vez).
+              «invitados» a veces no dejan que los aparatos se vean entre sí) y que el Firewall de Windows deje pasar a la app.
               {lan!.ips.length ? (
                 <>
                   {' '}
