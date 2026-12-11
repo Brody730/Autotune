@@ -191,7 +191,7 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 
 ### Extra (2026-12-11) — 🛡 Botón «Permitir en el Firewall» ✅
 - `src-tauri/src/firewall.rs`: el control por Wi-Fi revisa si Windows bloquea la app y lo arregla con un botón (pide
-  el «Sí» de administrador). Hace falta una versión nueva del .exe (0.1.5) para que llegue a la app instalada.
+  el «Sí» de administrador). Sale en la versión **0.1.5** (etiqueta `v0.1.5`).
 - Pendiente aparte: el correo de la cuenta falla («Error sending magic link email»): revisar Supabase → Logs → Auth y
   la contraseña de aplicación de Gmail en Authentication → SMTP Settings.
 

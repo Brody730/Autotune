@@ -1743,3 +1743,8 @@ flowchart LR
   igual); ahora solo se reemplaza la regla del mismo .exe. Se restauró la regla de la app instalada.
 - La ventana propia de Windows («¿Quieres permitir que las redes públicas…?») puede salir con «Permitir» gris y «Tu
   organización administra esta configuración»: por eso el botón usa la ventana de administrador (UAC) en su lugar.
+
+## 2026-12-11 — Versión 0.1.5 de la app de escritorio
+
+- Versión **0.1.5** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
+  `v0.1.5`. Trae el botón «🛡 Permitir en el Firewall» del control remoto por Wi-Fi.
