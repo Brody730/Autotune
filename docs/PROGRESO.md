@@ -186,6 +186,9 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 - Falta: probarlo con un celular real y el internet apagado; regla del Firewall en el instalador (hoy Windows pregunta la
   primera vez); sacar la versión 0.1.4.
 
+### Extra (2026-12-11) — App de escritorio v0.1.4 ✅
+- Versión 0.1.4 con el control remoto nuevo (PR #19) y el modo sin internet. Etiqueta `v0.1.4`.
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.

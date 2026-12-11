@@ -1701,3 +1701,9 @@ flowchart LR
 - La web por internet sigue igual («· 🌐 internet», «1 celular conectado»). `npm run build` y `cargo check` pasan.
 - **Falta**: celular real con el internet del router apagado; zona de cobertura de la compu; Windows preguntó por el
   Firewall y la respuesta se dejó al dueño.
+
+## 2026-12-11 — Versión 0.1.4 de la app de escritorio
+
+- Versión **0.1.4** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
+  `v0.1.4`. El .exe trae el control remoto nuevo: diapositivas en miniatura, ＋ Agregar (Biblia, cantos, avisos),
+  Leer anterior / Seguir leyendo y el **modo sin internet** (📶 Mismo Wi-Fi).
