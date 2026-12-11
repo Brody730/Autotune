@@ -3,6 +3,7 @@ import { parseReference } from '../../bible/reference';
 import { highlight } from '../../bible/search';
 import { BibleMeta } from '../../bible/store';
 import { Suggestion, suggestBible } from '../../bible/suggest';
+import './bibleRef.css';
 
 const KIND: Record<Suggestion['kind'], string> = { book: 'Libro', chapter: 'Capítulo', verse: 'Versículo', text: 'Texto' };
 
@@ -18,6 +19,7 @@ export function BibleRefInput({
   onSubmit,
   placeholder,
   autoFocus,
+  suggest = suggestBible,
 }: {
   bible: BibleMeta | undefined;
   value: string;
@@ -25,6 +27,8 @@ export function BibleRefInput({
   onSubmit(v: string): void;
   placeholder?: string;
   autoFocus?: boolean;
+  /** De dónde salen las sugerencias (el 📱 control remoto se las pide a la compu). */
+  suggest?: (bible: BibleMeta, input: string) => Promise<Suggestion[]>;
 }) {
   const [items, setItems] = useState<Suggestion[]>([]);
   const [active, setActive] = useState(-1);
@@ -42,7 +46,7 @@ export function BibleRefInput({
     let alive = true;
     const t = setTimeout(() => {
       setLoading(true);
-      suggestBible(bible, value)
+      suggest(bible, value)
         .then((r) => {
           if (!alive) return;
           setItems(r);

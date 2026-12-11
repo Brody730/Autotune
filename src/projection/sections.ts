@@ -13,7 +13,7 @@ export interface SectionSpan {
   end: number;
 }
 
-export function sectionSpans(slides: Slide[]): SectionSpan[] {
+export function sectionSpans(slides: Pick<Slide, 'section'>[]): SectionSpan[] {
   const out: SectionSpan[] = [];
   slides.forEach((s, i) => {
     const name = s.section || 'Parte';
@@ -29,7 +29,7 @@ export function spanAt(spans: SectionSpan[], idx: number): SectionSpan | null {
 }
 
 /** Nombres de las partes, sin repetir, en el orden en que aparecen. */
-export function sectionNames(slides: Slide[]): string[] {
+export function sectionNames(slides: Pick<Slide, 'section'>[]): string[] {
   return [...new Set(sectionSpans(slides).map((s) => s.name))];
 }
 

@@ -2,27 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { go } from '../../app/sections';
 import { useBand } from '../../band/bandStore';
-import { BOOKS } from '../../bible/books';
-import { formatRef, parseReference } from '../../bible/reference';
-import { getChapter, useBibles } from '../../bible/store';
+import { useBibles } from '../../bible/store';
 import { useHymns } from '../../hymnal/hymnStore';
 import { useStore } from '../../lib/store';
+import { bibleItem, searchSongs, SongSource, songItem, songSources, textItem } from '../../projection/adders';
 import { download, exportPptx, fileSlug, openLyrics } from '../../projection/export';
 import {
   BACKGROUNDS,
-  bibleSlides,
-  BiblePassage,
   BgPreset,
-  charsPerLine,
   editorToSlides,
   FONTS,
   FontChoice,
   ProjItem,
-  Slide,
   slidesToEditor,
   songSlides,
   STYLES,
-  textSlides,
   Theme,
   uid,
 } from '../../projection/model';
@@ -416,21 +410,6 @@ export default function ProjectionPanel() {
 // ── Diálogos ────────────────────────────────────────────────────────────────
 
 
-const norm = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
-
-interface SongSource {
-  key: string;
-  type: 'song' | 'hymn';
-  title: string;
-  subtitle: string;
-  text: string;
-  origin: string;
-}
-
 function AddSong({ onClose }: { onClose(): void }) {
   const songs = useStore((d) => d.songs);
   const vault = useBand((s) => s.songs);
@@ -439,27 +418,12 @@ function AddSong({ onClose }: { onClose(): void }) {
   const [q, setQ] = useState('');
   const [added, setAdded] = useState<string[]>([]);
 
-  const all = useMemo<SongSource[]>(() => {
-    const out: SongSource[] = [];
-    for (const s of Object.values(songs)) if (!s.deleted && s.sheet?.trim()) out.push({ key: `r:${s.key}`, type: 'song', title: s.title, subtitle: s.artist, text: s.sheet, origin: '🎵 Repertorio' });
-    for (const v of vault) if (!v.deleted && v.sheet.trim()) out.push({ key: `b:${v.id}`, type: 'song', title: v.title, subtitle: v.artist, text: v.sheet, origin: '👥 Bóveda' });
-    for (const h of Object.values(hymns))
-      if (h.text.trim()) out.push({ key: `h:${h.num}`, type: 'hymn', title: `${h.num}. ${h.title}`, subtitle: 'Himnos de Gloria y Triunfo', text: h.text, origin: '📖 Himnario' });
-    return out;
-  }, [songs, vault, hymns]);
+  const all = useMemo(() => songSources(), [songs, vault, hymns]);
 
-  const list = useMemo(() => {
-    const n = norm(q.trim());
-    const num = /^\d+$/.test(q.trim()) ? Number(q.trim()) : null;
-    return all
-      .filter((s) => !n || norm(`${s.title} ${s.subtitle}`).includes(n) || (num !== null && s.key === `h:${num}`))
-      .sort((a, b) => a.title.localeCompare(b.title, 'es', { numeric: true }))
-      .slice(0, 200);
-  }, [all, q]);
+  const list = useMemo(() => searchSongs(all, q), [all, q]);
 
   const add = (s: SongSource) => {
-    const slides = songSlides(s.text, lps);
-    proj.addItem({ id: uid(), type: s.type, title: s.title, subtitle: s.subtitle, slides, source: s.text });
+    proj.addItem(songItem(s, lps));
     setAdded((a) => [...a, s.key]);
   };
 
@@ -598,36 +562,24 @@ function AddBible({ onClose }: { onClose(): void }) {
   });
   const [q, setQ] = useState('');
   const [err, setErr] = useState('');
+  // Se recuerda la versión (el 📱 control remoto usa la misma)
+  const pickVersion = (id: string) => {
+    setVid(id);
+    try {
+      localStorage.setItem('lsa.bible.v', id);
+    } catch {
+      /* noop */
+    }
+  };
   if (bibles === null) return null;
   const bible = bibles.find((b) => b.id === vid) ?? bibles[0];
 
   const add = async (text = q) => {
     setErr('');
     if (!bible) return;
-    const ref = parseReference(text, bible.books.map((b) => ({ n: b.n, name: b.name })));
-    if (!ref || !ref.ranges.length) return setErr('Escribe una cita con capítulo, por ejemplo «Juan 3:16-18» o «Salmo 23».');
-    const bm = bible.books.find((b) => b.n === ref.book);
-    if (!bm) return setErr(`La ${bible.abbr || bible.name} no trae ${BOOKS[ref.book - 1]?.es ?? 'ese libro'}.`);
-    // Libros de un capítulo: «Judas 3» es el versículo 3
-    const ranges =
-      bm.chapters === 1 && ref.ranges.every((r) => r.v1 === null && r.v2 === null) ? ref.ranges.map((r) => ({ c1: 1, v1: r.c1, c2: 1, v2: r.c2 })) : ref.ranges;
-    const slides: Slide[] = [];
-    const labelParts: string[] = [];
-    const passage: BiblePassage = { book: bm.name, bibleId: bible.id, n: bm.n, parts: [] };
-    for (const r of ranges) {
-      for (let c = r.c1; c <= Math.min(r.c2, bm.chapters); c++) {
-        const vs = (await getChapter(bible.id, bm.n, c)) ?? [];
-        const from = c === r.c1 && r.v1 !== null ? r.v1 : 1;
-        const to = c === r.c2 && r.v2 !== null ? r.v2 : vs.length;
-        const sel = vs.map((t, i) => ({ v: i + 1, t })).filter((x) => x.t && x.v >= from && x.v <= to);
-        if (!sel.length) continue;
-        passage.parts.push({ c, verses: sel });
-        slides.push(...bibleSlides(bm.name, c, sel, bibleLines, charsPerLine(aspect)));
-        labelParts.push(formatRef(bm.name, c, from === 1 && to === vs.length ? [] : sel.map((x) => x.v)));
-      }
-    }
-    if (!slides.length) return setErr('No encontré esos versículos.');
-    proj.addItem({ id: uid(), type: 'bible', title: labelParts.join('; '), subtitle: bible.abbr || bible.name, slides, bible: passage });
+    const item = await bibleItem(bible, text, bibleLines, aspect);
+    if ('error' in item) return setErr(item.error);
+    proj.addItem(item);
     onClose();
   };
 
@@ -636,7 +588,7 @@ function AddBible({ onClose }: { onClose(): void }) {
       {bibles.length ? (
         <>
           <div className="proj-row top">
-            <select value={bible?.id} onChange={(e) => setVid(e.target.value)} aria-label="Versión">
+            <select value={bible?.id} onChange={(e) => pickVersion(e.target.value)} aria-label="Versión">
               {bibles.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.abbr || b.name}
@@ -683,9 +635,9 @@ function AddText({ onClose }: { onClose(): void }) {
   const [title, setTitle] = useState('Avisos');
   const [text, setText] = useState('');
   const add = () => {
-    const slides = textSlides(title.trim() || 'Aviso', text);
-    if (!slides.length) return;
-    proj.addItem({ id: uid(), type: 'text', title: title.trim() || 'Aviso', subtitle: '', slides });
+    const it = textItem(title, text);
+    if (!it) return;
+    proj.addItem(it);
     onClose();
   };
   return (

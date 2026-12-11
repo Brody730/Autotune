@@ -1,0 +1,72 @@
+/* Autocompletar de citas (Proyección → ＋ Biblia y el control remoto) */
+.bible-ac {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.bible-ac .proj-input {
+  flex: none;
+  width: 100%;
+}
+.bible-ac-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--panel-solid);
+}
+.bible-ac-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.bible-ac-list li.on {
+  background: var(--amber-soft);
+}
+.bible-ac-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.bible-ac-top b {
+  color: var(--text);
+}
+.bible-ac-kind {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.bible-ac-go {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--amber);
+  visibility: hidden;
+}
+.bible-ac-list li.on .bible-ac-go {
+  visibility: visible;
+}
+.bible-ac-detail {
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.bible-ac-detail mark {
+  background: transparent;
+  color: var(--amber);
+  font-weight: 600;
+}
+.bible-ac-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
