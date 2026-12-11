@@ -3,7 +3,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import type { BibleMeta } from '../../bible/store';
 import type { Suggestion } from '../../bible/suggest';
-import { channelName, normalizeCode, RemoteAdded, RemoteAnswer, RemoteAsk, RemoteCmd, RemoteMore, RemoteSlide, RemoteSong, RemoteState } from '../../remote/remote';
+import { channelName, servedByLan, normalizeCode, RemoteAdded, RemoteAnswer, RemoteAsk, RemoteCmd, RemoteMore, RemoteSlide, RemoteSong, RemoteState } from '../../remote/remote';
 import type { Dir } from '../../projection/bibleMore';
 import { sectionNames } from '../../projection/sections';
 import { DEFAULT_THEME, ItemType } from '../../projection/model';
@@ -80,48 +80,116 @@ function EnterCode() {
 
 type Ask = <T>(q: RemoteAsk, timeoutMs?: number) => Promise<T>;
 
+/** Por dónde le llega la compu al celular ahora: el Wi-Fi (sin internet) o internet. */
+type Via = 'lan' | 'cloud' | null;
+
+/**
+ * Conexión con la compu. Si la página la dio la propia compu por el Wi-Fi
+ * (app de escritorio), se usa ese camino (funciona sin internet) y la nube
+ * queda de respaldo; si vino de internet, solo la nube.
+ */
 function useRemote(code: string) {
   const [st, setSt] = useState<RemoteState | null>(null);
-  const [status, setStatus] = useState<'connecting' | 'ok' | 'error'>('connecting');
+  const [cloud, setCloud] = useState<'off' | 'connecting' | 'ok' | 'error'>(supabase ? 'connecting' : 'off');
+  const [lanOpen, setLanOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const [media, setMedia] = useState<Record<string, string | null>>({});
   const chan = useRef<RealtimeChannel | null>(null);
+  const lanWs = useRef<WebSocket | null>(null);
+  const cloudOk = useRef(false);
+  const lastTs = useRef(0);
   const waiters = useRef(new Map<string, (a: RemoteAnswer) => void>());
   const asked = useRef(new Set<string>());
+  const lan = useMemo(servedByLan, []);
+  /** Mismo id por los dos caminos: la compu no lo cuenta dos veces. */
+  const pid = useMemo(() => Math.random().toString(36).slice(2, 12), []);
+
+  /** Lo que manda la compu (puede llegar repetido por los dos caminos). */
+  const onEvent = useCallback((event: string, payload: unknown) => {
+    if (event === 'state') {
+      const s = payload as RemoteState;
+      if (s.ts < lastTs.current) return; // uno viejo que llegó tarde por el otro camino
+      lastTs.current = s.ts;
+      setSt(s);
+      setSeen(Date.now());
+    } else if (event === 'answer') {
+      const a = payload as RemoteAnswer;
+      waiters.current.get(a.rid)?.(a);
+    } else if (event === 'media') {
+      const { id, url } = payload as { id: string; url: string | null };
+      setMedia((m) => ({ ...m, [id]: url }));
+    }
+  }, []);
 
   useEffect(() => {
-    if (!supabase) return setStatus('error');
     try {
       localStorage.setItem(SAVED, code);
     } catch {
       /* noop */
     }
-    const c = supabase.channel(channelName(code), { config: { broadcast: { self: false, ack: false }, presence: { key: `phone-${Math.random().toString(36).slice(2)}` } } });
-    c.on('broadcast', { event: 'state' }, ({ payload }) => {
-      setSt(payload as RemoteState);
-      setSeen(Date.now());
-    })
-      .on('broadcast', { event: 'answer' }, ({ payload }) => {
-        const a = payload as RemoteAnswer;
-        waiters.current.get(a.rid)?.(a);
-      })
-      .on('broadcast', { event: 'media' }, ({ payload }) => {
-        const { id, url } = payload as { id: string; url: string | null };
-        setMedia((m) => ({ ...m, [id]: url }));
-      })
-      .subscribe(async (s) => {
-        if (s === 'SUBSCRIBED') {
-          setStatus('ok');
-          await c.track({ role: 'phone' });
-          void c.send({ type: 'broadcast', event: 'hello', payload: {} });
-        } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') setStatus('error');
-      });
+    lastTs.current = 0;
+  }, [code]);
+
+  // 🌐 Por internet (Supabase)
+  useEffect(() => {
+    if (!supabase) return;
+    setCloud('connecting');
+    const c = supabase.channel(channelName(code), { config: { broadcast: { self: false, ack: false }, presence: { key: `phone-${pid}` } } });
+    for (const ev of ['state', 'answer', 'media']) c.on('broadcast', { event: ev }, ({ payload }) => onEvent(ev, payload));
+    c.subscribe(async (s) => {
+      if (s === 'SUBSCRIBED') {
+        cloudOk.current = true;
+        setCloud('ok');
+        await c.track({ role: 'phone' });
+        void c.send({ type: 'broadcast', event: 'hello', payload: {} });
+      } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') {
+        cloudOk.current = false;
+        setCloud('error');
+      }
+    });
     chan.current = c;
     return () => {
       chan.current = null;
+      cloudOk.current = false;
       void supabase?.removeChannel(c);
     };
-  }, [code]);
+  }, [code, pid, onEvent]);
+
+  // 📶 Por el Wi-Fi de la compu (solo si la página vino de ahí)
+  useEffect(() => {
+    if (!lan) return;
+    let alive = true;
+    let retry = 0;
+    const connect = () => {
+      const ws = new WebSocket(`ws://${location.host}/ws?role=phone&code=${code}&id=${pid}`);
+      lanWs.current = ws;
+      ws.onopen = () => {
+        setLanOpen(true);
+        ws.send(JSON.stringify({ event: 'hello', payload: {} }));
+      };
+      ws.onmessage = (e) => {
+        try {
+          const m = JSON.parse(String(e.data)) as { event: string; payload: unknown };
+          onEvent(m.event, m.payload);
+        } catch {
+          /* mensaje roto */
+        }
+      };
+      ws.onclose = () => {
+        if (lanWs.current === ws) lanWs.current = null;
+        setLanOpen(false);
+        if (alive) retry = window.setTimeout(connect, 2000);
+      };
+    };
+    connect();
+    return () => {
+      alive = false;
+      window.clearTimeout(retry);
+      const ws = lanWs.current;
+      lanWs.current = null;
+      ws?.close();
+    };
+  }, [lan, code, pid, onEvent]);
 
   // ¿La compu sigue ahí? (manda su estado al menos cada 4 s)
   const [now, setNow] = useState(Date.now());
@@ -131,20 +199,35 @@ function useRemote(code: string) {
   }, []);
   const pcAlive = seen > 0 && now - seen < 10000;
 
-  const send = useCallback((cmd: RemoteCmd) => {
-    void chan.current?.send({ type: 'broadcast', event: 'cmd', payload: cmd });
-    navigator.vibrate?.(15);
+  /** Manda por UN solo camino (si fuera por los dos, «Siguiente» avanzaría dos veces). */
+  const emit = useCallback((event: string, payload: unknown): boolean => {
+    const ws = lanWs.current;
+    if (ws?.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify({ event, payload }));
+      return true;
+    }
+    if (chan.current && cloudOk.current) {
+      void chan.current.send({ type: 'broadcast', event, payload });
+      return true;
+    }
+    return false;
   }, []);
+
+  const send = useCallback(
+    (cmd: RemoteCmd) => {
+      emit('cmd', cmd);
+      navigator.vibrate?.(15);
+    },
+    [emit],
+  );
 
   const ask: Ask = useCallback(
     <T,>(q: RemoteAsk, timeoutMs = 10000) =>
       new Promise<T>((resolve, reject) => {
-        const c = chan.current;
-        if (!c) return reject(new Error('Sin conexión con la compu.'));
         const rid = Math.random().toString(36).slice(2);
         const t = window.setTimeout(() => {
           waiters.current.delete(rid);
-          reject(new Error('La compu no contestó. Revisa que tenga internet y la versión más nueva de la app.'));
+          reject(new Error('La compu no contestó. Revisa la conexión y que la compu tenga la versión más nueva de la app.'));
         }, timeoutMs);
         waiters.current.set(rid, (a) => {
           window.clearTimeout(t);
@@ -152,9 +235,13 @@ function useRemote(code: string) {
           if (a.ok) resolve(a.data as T);
           else reject(new Error(a.error));
         });
-        void c.send({ type: 'broadcast', event: 'ask', payload: { rid, q } });
+        if (!emit('ask', { rid, q })) {
+          window.clearTimeout(t);
+          waiters.current.delete(rid);
+          reject(new Error('Sin conexión con la compu.'));
+        }
       }),
-    [],
+    [emit],
   );
 
   /** Pide a la compu las imágenes que faltan (llegan una por una como «media»). */
@@ -168,11 +255,14 @@ function useRemote(code: string) {
     [ask],
   );
 
-  return { st, status, pcAlive, send, ask, media, need };
+  const via: Via = lanOpen ? 'lan' : cloud === 'ok' ? 'cloud' : null;
+  // Sin ningún camino: error solo si ya se intentó todo lo que hay
+  const status: 'connecting' | 'ok' | 'error' = via ? 'ok' : (cloud === 'error' || cloud === 'off') && !lan ? 'error' : 'connecting';
+  return { st, status, via, lan, pcAlive, send, ask, media, need };
 }
 
 function Controller({ code }: { code: string }) {
-  const { st, status, pcAlive, send, ask, media, need } = useRemote(code);
+  const { st, status, via, lan, pcAlive, send, ask, media, need } = useRemote(code);
   const [tab, setTab] = useState<'slides' | 'order' | 'add'>('slides');
   /** Elemento que se está viendo (null = el que está en vivo o el elegido en la compu). */
   const [viewId, setViewId] = useState<string | null>(null);
@@ -211,12 +301,15 @@ function Controller({ code }: { code: string }) {
     need([st.bg, st.logo, cur?.image, next?.image, ...(listSlides ?? []).map((s) => s.image)]);
   }, [st, v2, cur, next, listSlides, need]);
 
-  if (!supabase) return <p className="err-text">Esta versión de la app no tiene la nube configurada; el control remoto necesita internet.</p>;
+  if (!supabase && !lan) return <p className="err-text">Esta versión de la app no tiene la nube configurada; el control remoto necesita internet.</p>;
 
   const head = (
     <header className="remote-head">
       <span className={`remote-dot ${pcAlive ? 'on' : ''}`} />
-      <span>{status === 'error' ? 'Sin conexión' : pcAlive ? 'Conectado a la compu' : status === 'ok' ? 'Esperando a la compu…' : 'Conectando…'}</span>
+      <span>
+        {status === 'error' ? 'Sin conexión' : pcAlive ? 'Conectado a la compu' : status === 'ok' ? 'Esperando a la compu…' : 'Conectando…'}
+        {via && pcAlive ? <small className="remote-via">{via === 'lan' ? ' · 📶 Wi-Fi' : ' · 🌐 internet'}</small> : null}
+      </span>
       <span className="remote-codetag">{code}</span>
       <a href="#/control" className="remote-change" aria-label="Cambiar de código">
         ✕

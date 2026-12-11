@@ -6,8 +6,10 @@
 //!   permiso de «red local»;
 //! - abrir la pantalla del proyector directo en la segunda pantalla, completa;
 //! - importar un PowerPoint idéntico, exportado por el propio PowerPoint (`pptx.rs`);
-//! - abrir los enlaces externos en el navegador de la compu (`open_url`).
+//! - abrir los enlaces externos en el navegador de la compu (`open_url`);
+//! - el 📱 control remoto sin internet, por el Wi-Fi de la compu (`lan.rs`).
 
+mod lan;
 mod motor;
 mod pptx;
 
@@ -103,6 +105,7 @@ fn close_projector(app: AppHandle) {
 pub fn run() {
     let app = tauri::Builder::default()
         .manage(Motor::default())
+        .manage(lan::Lan::default())
         .invoke_handler(tauri::generate_handler![
             motor_status,
             motor_start,
@@ -110,7 +113,10 @@ pub fn run() {
             open_projector,
             close_projector,
             open_url,
-            pptx::pptx_to_images
+            pptx::pptx_to_images,
+            lan::lan_start,
+            lan::lan_stop,
+            lan::lan_ips
         ])
         .on_window_event(|window, event| {
             // Al cerrar la ventana principal se cierra todo (también el proyector)

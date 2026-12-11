@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import type { RealtimeChannel } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
-import { IS_DESKTOP } from '../platform/desktop';
+import { IS_DESKTOP, LanIp, lanIps, lanStart, lanStop } from '../platform/desktop';
 import { BibleMeta, listBibles } from '../bible/store';
 import { Suggestion, suggestBible } from '../bible/suggest';
 import { bibleItem, preferredBible, searchSongs, songItem, songSources, textItem } from '../projection/adders';
@@ -25,6 +25,11 @@ import { loadItem, playOrLoad, playPause, stop, trackPlayer } from '../projectio
  * el tema y las imágenes de PowerPoint, que la compu manda achicadas) y puede
  * agregar al orden un pasaje de la Biblia, una canción o un aviso. Esas
  * peticiones van por el evento «ask» y la compu contesta con «answer».
+ *
+ * Sin internet (2026-12-11, solo app de escritorio): Rust prende un servidor en
+ * el Wi-Fi de la compu (`src-tauri/src/lan.rs`) que le da al celular esta misma
+ * página y pasa los mismos mensajes por un WebSocket. La compu manda todo por
+ * los dos caminos (`Link`) y el celular usa el que tenga.
  */
 
 /** Versión del protocolo: el celular sabe si la compu ya entiende «ask». */
@@ -145,7 +150,14 @@ export function remoteUrl(code: string): string {
   return `${base}#/control/${code}`;
 }
 
-export const remoteAvailable = () => !!supabase;
+/** Dirección en el Wi-Fi (app de escritorio, sin internet): la página la da la propia compu. */
+export const lanUrl = (ip: string, port: number, code: string) => `http://${ip}:${port}/#/control/${code}`;
+
+/** ¿Esta página la dio la compu por el Wi-Fi? (`http://192.168.x.x:47800/…`) */
+export const servedByLan = () => location.protocol === 'http:' && /^\d+\.\d+\.\d+\.\d+$/.test(location.hostname) && !!location.port;
+
+/** La web necesita la nube; la app de escritorio también puede sin internet. */
+export const remoteAvailable = () => !!supabase || IS_DESKTOP;
 
 export const channelName = (code: string) => `lsa-remote:${code}`;
 
@@ -259,12 +271,13 @@ function loadImage(src: string): Promise<HTMLImageElement> {
 }
 
 /**
- * Imagen achicada para el celular (los mensajes de Supabase tienen un
- * límite de tamaño): ~480 px en JPEG; el logo en PNG para no perder lo
- * transparente.
+ * Imagen achicada para el celular: por internet ~480 px en JPEG (los mensajes
+ * de Supabase tienen un límite de tamaño); por la red local (`big`) ~1280 px.
+ * El logo va en PNG para no perder lo transparente.
  */
-function thumb(id: string): Promise<string | null> {
-  let t = thumbs.get(id);
+function thumb(id: string, big = false): Promise<string | null> {
+  const key = `${big ? 'L' : 'S'}|${id}`;
+  let t = thumbs.get(key);
   if (t) return t;
   t = (async () => {
     const s = proj.get();
@@ -272,21 +285,21 @@ function thumb(id: string): Promise<string | null> {
     const src = id.startsWith('@bg:') ? s.bgImage : logo ? s.logoImage : await mediaUrl(id);
     if (!src) return null;
     const img = await loadImage(src);
-    const maxW = logo ? 320 : 480;
-    const maxH = logo ? 320 : 270;
+    const maxW = logo ? (big ? 640 : 320) : big ? 1280 : 480;
+    const maxH = logo ? (big ? 640 : 320) : big ? 720 : 270;
     const k = Math.min(1, maxW / img.width, maxH / img.height);
     const c = document.createElement('canvas');
     c.width = Math.max(1, Math.round(img.width * k));
     c.height = Math.max(1, Math.round(img.height * k));
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height);
     if (logo) return c.toDataURL('image/png');
-    let q = 0.65;
+    let q = big ? 0.8 : 0.65;
     let url = c.toDataURL('image/jpeg', q);
-    while (url.length > 150_000 && q > 0.3) url = c.toDataURL('image/jpeg', (q -= 0.15));
+    while (url.length > (big ? 1_500_000 : 150_000) && q > 0.3) url = c.toDataURL('image/jpeg', (q -= 0.15));
     return url;
   })().catch(() => null);
   if (thumbs.size > 300) thumbs.clear();
-  thumbs.set(id, t);
+  thumbs.set(key, t);
   return t;
 }
 
@@ -317,7 +330,7 @@ function place(item: ProjItem, live: boolean): RemoteAdded {
   return { id: item.id, title: item.title, slides: item.slides.length };
 }
 
-async function answer(q: RemoteAsk): Promise<unknown> {
+async function answer(q: RemoteAsk, link: Link): Promise<unknown> {
   const s = proj.get();
   switch (q.a) {
     case 'slides': {
@@ -369,9 +382,9 @@ async function answer(q: RemoteAsk): Promise<unknown> {
       // Una imagen por mensaje (cada mensaje tiene un límite de tamaño)
       let n = 0;
       for (const id of q.ids.slice(0, 120)) {
-        const url = await thumb(id);
-        if (!chan) break;
-        await chan.send({ type: 'broadcast', event: 'media', payload: { id, url } });
+        const url = await thumb(id, link.kind === 'lan');
+        if (!link.ready()) break;
+        await link.send('media', { id, url });
         n++;
       }
       return n;
@@ -381,29 +394,79 @@ async function answer(q: RemoteAsk): Promise<unknown> {
 
 // ── La compu (anfitrión) ─────────────────────────────────────────────────────
 
+/**
+ * Un camino hacia los celulares. `cloud` = Supabase Realtime (necesita
+ * internet en los dos); `lan` = el servidor de la app de escritorio en el Wi-Fi
+ * de la compu (`src-tauri/src/lan.rs`), que funciona sin internet. La compu
+ * manda todo por los dos; el celular usa el que tenga.
+ */
+export interface Link {
+  kind: 'cloud' | 'lan';
+  ready(): boolean;
+  send(event: string, payload: unknown): void | Promise<unknown>;
+}
+
+/** Cómo va el servidor de la red local (solo en la app de escritorio). */
+export interface LanState {
+  port: number;
+  ips: LanIp[];
+  /** La ventana de la app ya está conectada a su servidor. */
+  ok: boolean;
+}
+
 export interface HostState {
   code: string | null;
+  /** Hay al menos un camino listo. */
   connected: boolean;
-  /** Celulares conectados ahora. */
+  /** Celulares conectados ahora (por cualquiera de los dos caminos). */
   phones: number;
+  /** La nube: `off` = no hay en esta versión; `error` = sin internet (se reintenta sola). */
+  cloud: 'off' | 'connecting' | 'ok' | 'error';
+  /** Red local (app de escritorio); null en la web o si no arrancó. */
+  lan: LanState | null;
+  lanError: string | null;
   error: string | null;
 }
 
-let host: HostState = { code: null, connected: false, phones: 0, error: null };
+const IDLE: HostState = { code: null, connected: false, phones: 0, cloud: 'off', lan: null, lanError: null, error: null };
+let host: HostState = IDLE;
 const hostListeners = new Set<() => void>();
 const setHost = (p: Partial<HostState>) => {
   host = { ...host, ...p };
+  host.connected = host.cloud === 'ok' || !!host.lan?.ok;
   hostListeners.forEach((l) => l());
 };
 
 let chan: RealtimeChannel | null = null;
+let lanWs: WebSocket | null = null;
+let lanRetry = 0;
 let unsubs: (() => void)[] = [];
 let lastKey = '';
 let lastSent = 0;
 let pending = 0;
+let cloudPhones: string[] = [];
+let lanPhones: string[] = [];
+
+const updatePhones = () => setHost({ phones: new Set([...cloudPhones, ...lanPhones]).size });
+
+const cloudLink: Link = {
+  kind: 'cloud',
+  ready: () => !!chan && host.cloud === 'ok',
+  send: (event, payload) => chan?.send({ type: 'broadcast', event, payload }),
+};
+
+const lanLink: Link = {
+  kind: 'lan',
+  ready: () => lanWs?.readyState === WebSocket.OPEN,
+  send: (event, payload) => {
+    if (lanWs?.readyState === WebSocket.OPEN) lanWs.send(JSON.stringify({ event, payload }));
+  },
+};
+
+const links = [cloudLink, lanLink];
 
 function publish(force = false) {
-  if (!chan || !host.connected) return;
+  if (!links.some((l) => l.ready())) return;
   const st = snapshot();
   // El tiempo de la pista cambia a cada rato: eso basta mandarlo una vez por segundo
   const key = JSON.stringify({ ...st, ts: 0, track: { ...st.track, t: Math.round(st.track.t / 5) } });
@@ -411,7 +474,7 @@ function publish(force = false) {
   if (!force && key === lastKey && now - lastSent < 1000) return;
   lastKey = key;
   lastSent = now;
-  void chan.send({ type: 'broadcast', event: 'state', payload: st });
+  for (const l of links) if (l.ready()) void l.send('state', st);
 }
 
 /** Junta varios cambios seguidos en un solo envío. */
@@ -423,45 +486,116 @@ function schedule() {
   }, 120);
 }
 
+/** Lo que llega de un celular, por cualquiera de los dos caminos. */
+function onEvent(link: Link, event: string, payload: unknown) {
+  switch (event) {
+    case 'cmd':
+      runCommand(payload as RemoteCmd);
+      return schedule();
+    case 'ask': {
+      const { rid, q } = payload as { rid: string; q: RemoteAsk };
+      // Se contesta por el mismo camino por el que preguntó
+      void answer(q, link)
+        .then((data): RemoteAnswer => ({ rid, ok: true, data }))
+        .catch((e): RemoteAnswer => ({ rid, ok: false, error: (e as Error).message || 'No se pudo.' }))
+        .then((a) => link.send('answer', a));
+      return schedule();
+    }
+    case 'hello':
+      return publish(true);
+    case 'presence':
+      if (link.kind === 'lan') {
+        lanPhones = ((payload as { phones?: string[] }).phones ?? []).map((id) => id || 'lan?');
+        updatePhones();
+      }
+  }
+}
+
+function startCloud(code: string) {
+  if (!supabase) return;
+  setHost({ cloud: 'connecting' });
+  const c = supabase.channel(channelName(code), { config: { broadcast: { self: false, ack: false }, presence: { key: `pc-${code}` } } });
+  for (const ev of ['cmd', 'ask', 'hello']) c.on('broadcast', { event: ev }, ({ payload }) => onEvent(cloudLink, ev, payload));
+  c.on('presence', { event: 'sync' }, () => {
+    // La llave de cada celular es «phone-ID» (el mismo ID que usa en la red local: así no se cuenta dos veces)
+    cloudPhones = Object.keys(c.presenceState())
+      .filter((k) => k.startsWith('phone-'))
+      .map((k) => k.slice(6));
+    updatePhones();
+  }).subscribe(async (status) => {
+    if (chan !== c) return;
+    if (status === 'SUBSCRIBED') {
+      setHost({ cloud: 'ok' });
+      await c.track({ role: 'pc' });
+      publish(true);
+    } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+      // Supabase vuelve a intentar solo: cuando regrese el internet, se reconecta
+      cloudPhones = [];
+      setHost({ cloud: 'error' });
+      updatePhones();
+    } else if (status === 'CLOSED') {
+      setHost({ cloud: 'off' });
+    }
+  });
+  chan = c;
+}
+
+/** El servidor del Wi-Fi (app de escritorio): lo prende Rust y la ventana se conecta a él como «pc». */
+async function startLan(code: string) {
+  try {
+    const info = await lanStart(code);
+    if (host.code !== code) return;
+    setHost({ lan: { ...info, ok: false }, lanError: null });
+    connectLan(code, info.port);
+  } catch (e) {
+    if (host.code === code) setHost({ lanError: (e as Error)?.message ?? String(e) });
+  }
+}
+
+function connectLan(code: string, port: number) {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?role=pc&code=${code}`);
+  lanWs = ws;
+  ws.onopen = () => {
+    if (lanWs !== ws || !host.lan) return;
+    setHost({ lan: { ...host.lan, ok: true } });
+    publish(true);
+  };
+  ws.onmessage = (e) => {
+    try {
+      const m = JSON.parse(String(e.data)) as { event: string; payload: unknown };
+      onEvent(lanLink, m.event, m.payload);
+    } catch {
+      /* mensaje roto: se ignora */
+    }
+  };
+  ws.onclose = () => {
+    if (lanWs !== ws) return;
+    lanWs = null;
+    lanPhones = [];
+    if (host.lan) setHost({ lan: { ...host.lan, ok: false } });
+    updatePhones();
+    if (host.code === code) lanRetry = window.setTimeout(() => connectLan(code, port), 2000);
+  };
+}
+
+/** Vuelve a leer las direcciones de la compu (si cambió de Wi-Fi o prendió su zona de cobertura). */
+export async function refreshLanIps() {
+  if (!host.lan) return;
+  const ips = await lanIps().catch(() => null);
+  if (ips && host.lan) setHost({ lan: { ...host.lan, ips } });
+}
+
 export function startRemote(): string | null {
-  if (!supabase) {
+  if (!supabase && !IS_DESKTOP) {
     setHost({ error: 'El control remoto necesita internet y la nube de la app (Supabase), que no está configurada en esta versión.' });
     return null;
   }
-  if (chan && host.code) return host.code;
+  if (host.code) return host.code;
   const code = newCode();
-  setHost({ code, connected: false, phones: 0, error: null });
+  setHost({ ...IDLE, code });
   proj.takeControl();
-  const c = supabase.channel(channelName(code), { config: { broadcast: { self: false, ack: false }, presence: { key: `pc-${code}` } } });
-  c.on('broadcast', { event: 'cmd' }, ({ payload }) => {
-    runCommand(payload as RemoteCmd);
-    schedule();
-  })
-    .on('broadcast', { event: 'ask' }, ({ payload }) => {
-      const { rid, q } = payload as { rid: string; q: RemoteAsk };
-      void answer(q)
-        .then((data): RemoteAnswer => ({ rid, ok: true, data }))
-        .catch((e): RemoteAnswer => ({ rid, ok: false, error: (e as Error).message || 'No se pudo.' }))
-        .then((a) => chan?.send({ type: 'broadcast', event: 'answer', payload: a }));
-      schedule();
-    })
-    .on('broadcast', { event: 'hello' }, () => publish(true))
-    .on('presence', { event: 'sync' }, () => {
-      const ps = c.presenceState<{ role: string }>();
-      setHost({ phones: Object.values(ps).flat().filter((p) => p.role === 'phone').length });
-    })
-    .subscribe(async (status) => {
-      if (status === 'SUBSCRIBED') {
-        setHost({ connected: true, error: null });
-        await c.track({ role: 'pc' });
-        publish(true);
-      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        setHost({ connected: false, error: 'No se pudo conectar con la nube. Revisa el internet de la compu.' });
-      } else if (status === 'CLOSED') {
-        setHost({ connected: false });
-      }
-    });
-  chan = c;
+  startCloud(code);
+  if (IS_DESKTOP) void startLan(code);
   unsubs = [proj.subscribe(schedule), trackPlayer.subscribe(schedule)];
   // Latido: por si el celular se perdió algún mensaje (y para que vea que la compu sigue ahí)
   const beat = window.setInterval(() => publish(true), 4000);
@@ -473,10 +607,18 @@ export function stopRemote() {
   unsubs.forEach((u) => u());
   unsubs = [];
   window.clearTimeout(pending);
+  window.clearTimeout(lanRetry);
   pending = 0;
-  if (chan) void supabase?.removeChannel(chan);
+  const c = chan;
   chan = null;
-  setHost({ code: null, connected: false, phones: 0, error: null });
+  if (c) void supabase?.removeChannel(c);
+  const ws = lanWs;
+  lanWs = null;
+  ws?.close();
+  if (IS_DESKTOP) void lanStop().catch(() => undefined);
+  cloudPhones = [];
+  lanPhones = [];
+  setHost(IDLE);
 }
 
 export function useRemoteHost(): HostState {

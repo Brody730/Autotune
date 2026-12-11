@@ -80,3 +80,22 @@ export function installExternalLinks() {
     true,
   );
 }
+
+/** Una dirección de la compu en la red local («Wi-Fi», 192.168.1.20). */
+export interface LanIp {
+  ip: string;
+  name: string;
+}
+
+/** Servidor del 📱 control remoto sin internet (`src-tauri/src/lan.rs`). */
+export interface LanInfo {
+  port: number;
+  /** La más probable primero. */
+  ips: LanIp[];
+}
+
+/** Prende el servidor en el Wi-Fi de la compu con este código (o le cambia el código). */
+export const lanStart = (code: string) => call<LanInfo>('lan_start', { code });
+export const lanStop = () => call<void>('lan_stop');
+/** Las direcciones de la compu ahora (por si cambió de red). */
+export const lanIps = () => call<LanIp[]>('lan_ips');

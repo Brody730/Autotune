@@ -93,7 +93,7 @@ Pedido: proyectar la letra y tocar la pista al mismo tiempo. En 📽 Proyección
   `src/views/projection/RepeatControls.tsx`): al terminar la parte en vivo regresa a la parte pedida; con pista, la música también.
 - **Control remoto** (`src/remote/remote.ts`, `src/views/projection/RemoteHost.tsx`, celular en `src/views/remote/`, ruta `#/control/CÓDIGO`):
   Supabase Realtime, canal `lsa-remote:CÓDIGO`. Falta probar con un celular real.
-- Idea para después: control remoto **sin internet** (servidor en la red local desde Rust, solo en la app de escritorio).
+- Control remoto **sin internet** (servidor en la red local desde Rust, solo en la app de escritorio): ✅ hecho el 2026-12-11, ver abajo.
 
 ### Extra (2026-12-03) — ✨ letra automática, login con código y descarga desde la web ✅
 - **✨ Generar letra** (`src/projection/autoLyrics.ts`, `src/views/projection/AutoLyrics.tsx`): una canción de la Proyección
@@ -175,6 +175,17 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 - **La app de escritorio 0.1.3 no lo tiene**: el celular sigue funcionando con ella (sin miniaturas ni ＋ Agregar)
   hasta sacar la 0.1.4. Falta probar con un celular real.
 
+### Extra (2026-12-11) — 📶 Control remoto sin internet (app de escritorio) ✅
+- Rama `claude/remoto-sin-internet` (sale de la del PR #19). `src-tauri/src/lan.rs`: servidor en el Wi-Fi de la compu
+  (puerto 47800) que le da al celular la página del control (los archivos del .exe) y pasa los mismos mensajes por
+  WebSocket. La compu manda por los dos caminos (`Link` en `src/remote/remote.ts`); el celular abierto desde el Wi-Fi
+  usa ese y la nube de respaldo, y manda cada orden por uno solo.
+- En el .exe, «📱 Control remoto» tiene dos pestañas: **📶 Mismo Wi-Fi (sin internet)** (QR con `http://IP:47800`) y
+  **🌐 Por internet** (como antes). Elige sola la red real (la que va al router; luego la zona de cobertura de la compu
+  192.168.137.x; VirtualBox y Tailscale al final).
+- Falta: probarlo con un celular real y el internet apagado; regla del Firewall en el instalador (hoy Windows pregunta la
+  primera vez); sacar la versión 0.1.4.
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.
@@ -219,7 +230,7 @@ src/
   views/stems/ImportMultitrack.tsx, ExportPack.tsx → 📂 importar multitrack · diálogo del paquete
   spotify/spotify.ts, views/spotify/ → 🎧 Spotify (PKCE, listas → Repertorio/Proyección)
   projection/sections.ts  → partes de una canción (repetir coro/puente)
-  remote/remote.ts, views/remote/ → 📱 control remoto (#/control/CÓDIGO, Supabase Realtime)
+  remote/remote.ts, views/remote/ → 📱 control remoto (#/control/CÓDIGO, Supabase Realtime y, en el .exe, el Wi-Fi: src-tauri/src/lan.rs)
 src-tauri/                → app de escritorio (Rust): lib.rs (ventanas, proyector), motor.rs (abrir/cerrar/actualizar el motor)
 src/platform/desktop.ts   → puente con Rust (IS_DESKTOP, motor, proyector); en la web no se usa
 stem-server/              → motor de pistas (Python, FastAPI, Demucs) para Windows/Mac;

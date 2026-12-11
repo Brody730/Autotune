@@ -629,6 +629,36 @@
   letter-spacing: 0.25em;
   font-weight: 700;
 }
+/* 📶 Por Wi-Fi (sin internet) o 🌐 por internet */
+.remote-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.remote-code.small {
+  font-size: 1.25rem;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.remote-status {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.remote-status b {
+  color: var(--green);
+  font-weight: 600;
+}
+.remote-ip select {
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line-strong);
+  background: var(--panel-solid);
+  color: var(--text);
+  padding: 0 6px;
+}
 .remote-link {
   word-break: break-all;
   font-size: 0.85rem;
