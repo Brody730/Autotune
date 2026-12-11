@@ -451,3 +451,8 @@
   grid-column: 1 / -1;
   margin: 0;
 }
+
+.remote-via {
+  color: var(--muted);
+  font-size: 0.8rem;
+}

@@ -1638,3 +1638,72 @@ sequenceDiagram
   `RemoteControl.tsx`; `.remote-more*` en `remote.css`.
 - Verificado: Juan 3:16-18 con la última diapositiva en vivo → Seguir leyendo → 3:16-19, la pantalla no cambió y
   «Sigue» mostró el 3:19; Leer anterior → 3:15-19 y la pantalla siguió en el mismo texto. Sin errores en la consola.
+
+## 2026-12-11 — 📶 Control remoto sin internet (app de escritorio)
+
+### Cambio
+- En la app de escritorio el control remoto ya **no depende del internet**: al activarlo, la compu prende un servidor
+  pequeño en su Wi-Fi. El celular abre `http://IP-de-la-compu:47800/#/control/CÓDIGO` (el QR ya la trae) y **la página
+  se la da la propia compu**, así que funciona aunque el router no tenga internet o se caiga a media reunión.
+- La compu manda todo por los dos caminos: Wi-Fi y nube. El celular que abrió la página por el Wi-Fi usa ese camino y,
+  si hay internet, la nube de respaldo. Cada orden («Siguiente», «Negro»…) va por **un solo** camino para que no se
+  haga dos veces. Arriba dice «Conectado a la compu · 📶 Wi-Fi» o «· 🌐 internet».
+- La ventana «📱 Control remoto» del .exe tiene dos pestañas: **📶 Mismo Wi-Fi (sin internet)** y **🌐 Por internet**,
+  con el estado de cada camino y cuántos celulares hay (el mismo celular por los dos caminos cuenta una vez).
+- Por el Wi-Fi las imágenes del PowerPoint van más grandes (~1280 px) que por internet (~480 px).
+- Al desactivar el control remoto el servidor se apaga y el código deja de servir.
+- En la web no cambia nada (el navegador no puede abrir un servidor).
+
+### Archivos afectados
+- Nuevo `src-tauri/src/lan.rs` (comandos `lan_start`, `lan_stop`, `lan_ips`); `src-tauri/src/lib.rs` los registra;
+  `src-tauri/Cargo.toml` (+ `axum` con `ws`, `tokio`, `futures-util`, `if-addrs`).
+- `src/platform/desktop.ts` (`lanStart`, `lanStop`, `lanIps`).
+- `src/remote/remote.ts`: caminos (`Link`: `cloud` y `lan`), `HostState` con `cloud`, `lan`, `lanError`; `lanUrl`,
+  `servedByLan`, `refreshLanIps`; miniaturas grandes por el Wi-Fi (`thumb(id, big)`).
+- `src/views/remote/RemoteControl.tsx` (`useRemote` con los dos caminos, `Via`), `remote.css` (`.remote-via`).
+- `src/views/projection/RemoteHost.tsx` (pestañas Wi-Fi / internet, elegir red, estado) y `projection.css`.
+
+### Decisiones técnicas
+- **El servidor solo pasa mensajes**: toda la lógica sigue en la página de la compu. La ventana de la app se conecta a
+  su propio servidor (`ws://127.0.0.1:PUERTO/ws?role=pc`) y los celulares con `role=phone`; así el protocolo es el
+  mismo que por Supabase (`state`, `cmd`, `ask`, `answer`, `media`, más `presence` del servidor).
+- **Seguridad**: hace falta el código (cambia cada vez); `role=pc` solo se acepta desde la propia compu; al cambiar el
+  código se cierran las conexiones viejas; el servidor solo entrega los archivos de la app (rechaza `..`).
+- **La página sale del .exe** (`asset_resolver`), no de internet: en desarrollo Tauri la lee de `dist-desktop/`
+  (hay que correr `npm run build:desktop` antes).
+- **Qué dirección poner en el QR**: primero la IP con la que la compu sale a su router (socket UDP «conectado», sin
+  mandar nada; funciona aunque el router no tenga internet), luego la zona de cobertura de la compu (192.168.137.x),
+  luego Wi-Fi/Ethernet; VirtualBox (192.168.56.x), Tailscale (100.64/10) y Bluetooth al final. Si hay varias se elige.
+- **Firewall de Windows**: la primera vez que la app abre el puerto, Windows pregunta si la deja usar la red; hay que
+  aceptar en «redes privadas». (Pendiente: que el instalador deje la regla lista.)
+- El celular abierto desde `https://…vercel.app` no puede usar el Wi-Fi (el navegador bloquea `ws://` desde una página
+  `https`): por eso el QR del .exe apunta a la dirección local.
+
+### Diagrama Mermaid — Dos caminos
+
+```mermaid
+flowchart LR
+    subgraph PC[💻 App de escritorio]
+      UI[Página de Proyección<br/>remote.ts] -- ws://127.0.0.1 role=pc --> S[lan.rs<br/>axum :47800]
+      UI -- Supabase Realtime --> N[(🌐 Nube)]
+    end
+    S -- página + WebSocket<br/>mismo Wi-Fi, sin internet --> C[📱 Celular<br/>http://192.168.1.38:47800]
+    N -. respaldo si hay internet .-> C
+```
+
+### Verificado (esta PC: app de prueba `target/debug` + el navegador como celular)
+- La ventana «📱 Control remoto» del .exe mostró «📶 Wi-Fi: ● listo» y «🌐 Internet: ● conectado».
+- El «celular» abrió `http://192.168.1.38:47800/#/control/…`: la página vino del .exe y dijo «Conectado a la compu ·
+  📶 Wi-Fi». Con **la nube bloqueada en el celular** (21 intentos de Supabase cortados), «Negro» funcionó ida y vuelta
+  y la compu marcó «1 celular conectado».
+- Al desactivar el control remoto, la dirección dejó de contestar.
+- Red sugerida en esta PC: Wi-Fi 192.168.1.38 (antes salía VirtualBox 192.168.56.1); prueba `cargo test lan::`.
+- La web por internet sigue igual («· 🌐 internet», «1 celular conectado»). `npm run build` y `cargo check` pasan.
+- **Falta**: celular real con el internet del router apagado; zona de cobertura de la compu; Windows preguntó por el
+  Firewall y la respuesta se dejó al dueño.
+
+## 2026-12-11 — Versión 0.1.4 de la app de escritorio
+
+- Versión **0.1.4** (`package.json`, `package-lock.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`); etiqueta
+  `v0.1.4`. El .exe trae el control remoto nuevo: diapositivas en miniatura, ＋ Agregar (Biblia, cantos, avisos),
+  Leer anterior / Seguir leyendo y el **modo sin internet** (📶 Mismo Wi-Fi).
