@@ -651,6 +651,19 @@
   color: var(--green);
   font-weight: 600;
 }
+.remote-fw {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--amber-glow);
+  border-radius: 10px;
+  background: var(--amber-soft);
+}
+.remote-fw p {
+  margin: 0;
+}
 .remote-ip select {
   height: 32px;
   border-radius: 8px;

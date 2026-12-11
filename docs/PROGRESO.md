@@ -189,6 +189,12 @@ actual y «vamos N min atrasados» (compara lo que está en vivo con su hora pla
 ### Extra (2026-12-11) — App de escritorio v0.1.4 ✅
 - Versión 0.1.4 con el control remoto nuevo (PR #19) y el modo sin internet. Etiqueta `v0.1.4`.
 
+### Extra (2026-12-11) — 🛡 Botón «Permitir en el Firewall» ✅
+- `src-tauri/src/firewall.rs`: el control por Wi-Fi revisa si Windows bloquea la app y lo arregla con un botón (pide
+  el «Sí» de administrador). Hace falta una versión nueva del .exe (0.1.5) para que llegue a la app instalada.
+- Pendiente aparte: el correo de la cuenta falla («Error sending magic link email»): revisar Supabase → Logs → Auth y
+  la contraseña de aplicación de Gmail en Authentication → SMTP Settings.
+
 ### Qué sigue después de las 6 fases
 1. **Probar con equipo real**: lo de «Cosas no verificadas» (micrófono, proyector, motor 1.1 con el modelo de voz, Spotify con cuenta real).
 2. **Pendientes de la Fase 5**: proyecto de Ableton, pista guía con voz, tono/velocidad para multitracks importados y ajustar tiempos sobre la forma de onda.

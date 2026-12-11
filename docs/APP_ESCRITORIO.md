@@ -14,6 +14,7 @@
 | Instalar el motor desde la app | botón en 🎚 Pistas → `motor_install` | Abre el mismo `instalador-web.bat` con `LSA_MOTOR_DESKTOP=1` y `LSA_MOTOR_LOCAL`: copia los archivos de la app, no crea acceso directo y al terminar la app abre el motor |
 | Proyector en la 2.ª pantalla | `src-tauri/src/lib.rs` → `open_projector` | Ventana nativa `salida` con `#/salida`; si hay otra pantalla, se pone allá en **pantalla completa**. F alterna, Esc la quita. Al cerrar la ventana principal se cierra todo |
 | 📱 Control remoto sin internet | `src-tauri/src/lan.rs` | Al activar el control remoto, un servidor (axum) en el Wi-Fi de la compu (puerto 47800–47809) le da al celular la página (los archivos del .exe) y pasa los mensajes por WebSocket (`/ws`). Solo con el código; la ventana de la app entra como `pc` solo desde la propia compu. Al desactivarlo se apaga |
+| 🛡 Firewall para el control por Wi-Fi | `src-tauri/src/firewall.rs` | Revisa si Windows bloquea la app; el botón «Permitir en el Firewall» (UAC) quita los bloqueos y deja entrar solo TCP 47800–47809 desde la red local |
 | Puente con la interfaz | `src/platform/desktop.ts` | `IS_DESKTOP` y funciones que llaman a Rust; en la web no se usan |
 
 - El motor acepta el origen de la app (`tauri.localhost` / `tauri://localhost`): `stem-server/server.py`.

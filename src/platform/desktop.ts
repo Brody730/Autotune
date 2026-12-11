@@ -99,3 +99,16 @@ export const lanStart = (code: string) => call<LanInfo>('lan_start', { code });
 export const lanStop = () => call<void>('lan_stop');
 /** Las direcciones de la compu ahora (por si cambió de red). */
 export const lanIps = () => call<LanIp[]>('lan_ips');
+
+/** 🛡 Firewall de Windows para el control por Wi-Fi (`src-tauri/src/firewall.rs`). */
+export interface FirewallStatus {
+  /** Solo Windows. */
+  supported: boolean;
+  /** Ya está la regla que deja pasar al celular. */
+  allowed: boolean;
+  /** Windows tiene una regla que bloquea la app (gana sobre «allowed»). */
+  blocked: boolean;
+}
+export const firewallStatus = () => call<FirewallStatus>('firewall_status');
+/** Pide el «Sí» de administrador de Windows; quita los bloqueos y deja pasar al celular. */
+export const firewallAllow = () => call<FirewallStatus>('firewall_allow');
