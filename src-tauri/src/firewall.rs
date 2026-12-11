@@ -82,7 +82,10 @@ try {{
   Get-NetFirewallRule -DisplayName ([IO.Path]::GetFileName($exe)) -ErrorAction SilentlyContinue |
     Where-Object {{ $_.Action -eq 'Block' -and @($_ | Get-NetFirewallApplicationFilter | Where-Object {{ $_.Program -eq $exe }}).Count -gt 0 }} |
     Remove-NetFirewallRule
-  Get-NetFirewallRule -DisplayName '{RULE}' -ErrorAction SilentlyContinue | Remove-NetFirewallRule
+  # Solo la regla de ESTE .exe (la app instalada y la de prueba se llaman igual)
+  Get-NetFirewallRule -DisplayName '{RULE}' -ErrorAction SilentlyContinue |
+    Where-Object {{ @($_ | Get-NetFirewallApplicationFilter | Where-Object {{ $_.Program -eq $exe }}).Count -gt 0 }} |
+    Remove-NetFirewallRule
   New-NetFirewallRule -DisplayName '{RULE}' -Description 'Deja que el celular abra el control remoto en la misma red (puertos 47800-47809).' `
     -Direction Inbound -Action Allow -Program $exe -Protocol TCP -LocalPort '47800-47809' `
     -RemoteAddress LocalSubnet -Profile Any | Out-Null

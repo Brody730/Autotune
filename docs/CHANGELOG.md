@@ -1739,3 +1739,7 @@ flowchart LR
 - En la compu del dueño (con su permiso) se quitaron 4 reglas de bloqueo y se agregó la regla para la app instalada.
 - App de prueba: el aviso salió («tiene bloqueada la app»); con el botón y el «Sí» de Windows se quitó el bloqueo,
   se creó la regla y la ventana pasó a «🛡 Firewall de Windows: ● permitido». `cargo test firewall::` pasa.
+- Corregido antes de unir: al permitir la versión de prueba se borraba la regla de la app instalada (se llaman
+  igual); ahora solo se reemplaza la regla del mismo .exe. Se restauró la regla de la app instalada.
+- La ventana propia de Windows («¿Quieres permitir que las redes públicas…?») puede salir con «Permitir» gris y «Tu
+  organización administra esta configuración»: por eso el botón usa la ventana de administrador (UAC) en su lugar.
